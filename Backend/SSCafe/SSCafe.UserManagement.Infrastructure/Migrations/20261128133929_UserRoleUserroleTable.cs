@@ -6,7 +6,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace SSCafe.UserManagement.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class PostgreInitialMigration : Migration
+    public partial class UserRoleUserroleTable : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

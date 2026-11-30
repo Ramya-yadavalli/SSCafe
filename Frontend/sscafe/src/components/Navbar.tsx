@@ -27,16 +27,22 @@ function Navbar() {
 
   // After successful login
   const handleLogin = (loggedInUser: LoginUser) => {
-    setUser(loggedInUser);
-    setIsLoginOpen(false);
-  };
+  localStorage.setItem("token", loggedInUser.token);
+  localStorage.setItem("role", loggedInUser.role);
+  localStorage.setItem("username", loggedInUser.username);
+
+  setUser(loggedInUser);
+  setIsLoginOpen(false);
+
+  window.dispatchEvent(new Event("authChanged"));
+};
 
   // Logout
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
     localStorage.removeItem("username");
-
+    window.dispatchEvent(new Event("authChanged"));
     setUser(null);
   };
 

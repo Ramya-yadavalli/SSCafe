@@ -1,7 +1,7 @@
 {
   "Routes": [
     {
-      "UpstreamPathTemplate": "/gateway/{everything}",
+      "UpstreamPathTemplate": "/gatewayuser/{everything}",
       "UpstreamHttpMethod": [
         "GET",
         "POST",
@@ -18,6 +18,25 @@
       ],
       "SwaggerKey": "sscafeuserapi",
       "DangerousAcceptAnyServerCertificateValidator": true
+    },
+    {
+      "UpstreamPathTemplate": "/gatewaymenu/{everything}",
+      "UpstreamHttpMethod": [
+        "GET",
+        "POST",
+        "PUT",
+        "DELETE"
+      ],
+      "DownstreamPathTemplate": "/api/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 5002
+        }
+      ],
+      "SwaggerKey": "sscafemenuapi",
+      "DangerousAcceptAnyServerCertificateValidator": true
     }
   ],
   "SwaggerEndPoints": [
@@ -30,8 +49,19 @@
           "Url": "https://localhost:5001/swagger/v1/swagger.json"
         }
       ]
+    },
+    {
+      "Key": "sscafemenuapi",
+      "Config": [
+        {
+          "Name": "SSCafe Menu Management API",
+          "Version": "v1",
+          "Url": "https://localhost:5002/swagger/v1/swagger.json"
+        }
+      ]
     }
   ],
+
   "GlobalConfiguration": {
     "BaseUrl": "https://localhost:5000"
   }

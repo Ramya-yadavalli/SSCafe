@@ -9,6 +9,10 @@
       {
         "Path": "SSCafe.UserManagement\\SSCafe.UserManagement.csproj",
         "Action": "Start"
+      },
+      {
+        "Path": "SSCafe.MenuManagement\\SSCafe.MenuManagement.csproj",
+        "Action": "Start"
       }
     ]
   }

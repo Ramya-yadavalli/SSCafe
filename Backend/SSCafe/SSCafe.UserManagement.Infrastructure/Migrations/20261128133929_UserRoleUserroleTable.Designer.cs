@@ -11,8 +11,8 @@ using SSCafe.UserManagement.Infrastructure.Data;
 namespace SSCafe.UserManagement.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261126060622_PostgreInitialMigration")]
-    partial class PostgreInitialMigration
+    [Migration("20261128133929_UserRoleUserroleTable")]
+    partial class UserRoleUserroleTable
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

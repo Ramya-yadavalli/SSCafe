@@ -451,3 +451,282 @@
   }
 
 }
+
+
+
+/* =====================================
+   ADMIN ADD ICON
+===================================== */
+
+.menu-admin-add {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--main-color);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 5;
+  transition: 0.3s ease;
+}
+
+.menu-admin-add:hover {
+  background: var(--light-color);
+  transform: rotate(90deg);
+}
+
+/* =====================================
+   ADMIN EDIT / DELETE ICONS
+===================================== */
+
+.menu-admin-actions {
+  position: absolute;
+  top: 10px;
+  right: 18px;
+  display: flex;
+  gap: 8px;
+  z-index: 6;
+}
+
+.menu-edit-icon,
+.menu-delete-icon {
+  width: 29px;
+  height: 29px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.menu-edit-icon {
+  background: #e8dfc9;
+  color: var(--main-color);
+}
+
+.menu-delete-icon {
+  background: #f5dddd;
+  color: #b52b2b;
+}
+
+.menu-edit-icon:hover {
+  background: var(--main-color);
+  color: white;
+}
+
+.menu-delete-icon:hover {
+  background: #b52b2b;
+  color: white;
+}
+
+/* =====================================
+   MENU STATUS
+===================================== */
+
+.menu-status {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--main-color);
+  padding: 20px;
+}
+
+/* =====================================
+   ADD / EDIT MODAL
+===================================== */
+
+.menu-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 9999;
+}
+
+.menu-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #f5f2eb;
+  padding: 28px;
+  border-radius: 12px;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
+  animation: menuPopup 0.3s ease;
+}
+
+@keyframes menuPopup {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.menu-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.menu-modal-header h2 {
+  color: var(--main-color);
+  font-size: 21px;
+  margin: 0;
+}
+
+.close-menu-modal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--main-color);
+  cursor: pointer;
+}
+
+.menu-form-group {
+  margin-bottom: 16px;
+}
+
+.menu-form-group label {
+  display: block;
+  color: var(--main-color);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+
+.menu-form-group input,
+.menu-form-group textarea,
+.menu-form-group select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #b9b3a5;
+  border-radius: 6px;
+  outline: none;
+  background: white;
+  color: var(--main-color);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.menu-form-group textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+.menu-form-group input:focus,
+.menu-form-group textarea:focus,
+.menu-form-group select:focus {
+  border-color: var(--main-color);
+}
+
+/* =====================================
+   IMAGE PREVIEW
+===================================== */
+
+.menu-preview {
+  display: flex;
+  justify-content: center;
+  margin: 15px 0;
+}
+
+.menu-preview img {
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
+}
+
+/* =====================================
+   MODAL BUTTONS
+===================================== */
+
+.menu-form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.cancel-menu-btn,
+.save-menu-btn {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  transition: 0.3s ease;
+}
+
+.cancel-menu-btn {
+  background: #ddd8ce;
+  color: var(--main-color);
+}
+
+.save-menu-btn {
+  background: var(--main-color);
+  color: white;
+}
+
+.cancel-menu-btn:hover {
+  background: #c8c1b5;
+}
+
+.save-menu-btn:hover {
+  background: var(--light-color);
+}
+
+.save-menu-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 600px) {
+  .menu-admin-add {
+    width: 33px;
+    height: 33px;
+    right: 0;
+    top: 0;
+  }
+
+  .menu-admin-actions {
+    top: 7px;
+    right: 12px;
+    gap: 5px;
+  }
+
+  .menu-edit-icon,
+  .menu-delete-icon {
+    width: 25px;
+    height: 25px;
+  }
+
+  .menu-modal {
+    padding: 20px;
+  }
+
+  .menu-modal-header h2 {
+    font-size: 18px;
+  }
+}

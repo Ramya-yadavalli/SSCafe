@@ -14,7 +14,7 @@ interface LoginProps {
   onLogin: (user: LoginUser) => void;
 }
 
-const API_URL = "https://localhost:5000/gateway/Auth/login";
+const API_URL = "https://localhost:5000/gatewayuser/Auth/login";
 
 const Login: React.FC<LoginProps> = ({
   isOpen,
@@ -88,12 +88,17 @@ const Login: React.FC<LoginProps> = ({
       localStorage.setItem("role", role);
       localStorage.setItem("username", username);
 
+      // Notify components about login/logout changes
+      window.dispatchEvent(new Event("authChanged"));
+
       // Send details to Navbar
       onLogin(user);
 
       // Clear inputs
       setEmail("");
       setPassword("");
+      setError("");
+
     } catch (err) {
       console.error("Login Error:", err);
 
