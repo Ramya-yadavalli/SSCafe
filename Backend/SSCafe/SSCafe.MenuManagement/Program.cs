@@ -23,6 +23,10 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder
 
 builder.Services.AddScoped<IMenu, MenuRepository>();
 builder.Services.AddScoped<MenuService>();
+builder.Services.AddScoped<IReview, ReviewRepository>();
+builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<IHeroBanner, HeroBannerRepository>();
+builder.Services.AddScoped<HeroBannerService>();
 
 // Configure Serilog 
 builder.Services.AddSerilog((services, configuration) => configuration

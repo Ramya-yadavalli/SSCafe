@@ -11,5 +11,9 @@ namespace SSCafe.MenuManagement.Infrastructure.Data
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
         public DbSet<Menu> Menus { get; set; }
+        public DbSet<Review> Reviews { get; set; }
+        public DbSet<About> Abouts { get; set; }
+        public DbSet<AboutFeature> AboutFeatures { get; set; }
+        public DbSet<HeroBanner> HeroBanners { get; set; }
     }
 }
