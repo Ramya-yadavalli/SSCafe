@@ -74,6 +74,35 @@ namespace SSCafe.MenuManagement.Infrastructure.Migrations
                     b.ToTable("AboutFeatures");
                 });
 
+            modelBuilder.Entity("SSCafe.MenuManagement.Domain.Entities.BookATable", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BookATables");
+                });
+
             modelBuilder.Entity("SSCafe.MenuManagement.Domain.Entities.HeroBanner", b =>
                 {
                     b.Property<int>("Id")

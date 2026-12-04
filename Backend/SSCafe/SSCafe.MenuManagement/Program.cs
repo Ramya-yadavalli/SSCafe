@@ -31,6 +31,8 @@ builder.Services.AddScoped<IAbout, AboutRepository>();
 builder.Services.AddScoped<AboutService>();
 builder.Services.AddScoped<IAboutFeature, AboutFeatureRepository>();
 builder.Services.AddScoped<AboutFeatureService>();
+builder.Services.AddScoped<IBookATable, BookATableRepository>();
+builder.Services.AddScoped<BookATableService>();
 
 // Configure Serilog 
 builder.Services.AddSerilog((services, configuration) => configuration

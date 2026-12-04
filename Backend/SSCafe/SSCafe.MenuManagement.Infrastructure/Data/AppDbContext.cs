@@ -15,5 +15,6 @@ namespace SSCafe.MenuManagement.Infrastructure.Data
         public DbSet<About> Abouts { get; set; }
         public DbSet<AboutFeature> AboutFeatures { get; set; }
         public DbSet<HeroBanner> HeroBanners { get; set; }
+        public DbSet<BookATable> BookATables { get; set; }
     }
 }

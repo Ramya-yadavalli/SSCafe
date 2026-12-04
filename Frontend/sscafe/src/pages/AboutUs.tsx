@@ -1,46 +1,25 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Coffee,
   MapPin,
   Truck,
+  Plus,
   Pencil,
   Trash2,
-  Plus,
   X,
   Save,
-  Loader2,
 } from "lucide-react";
 
 import "./AboutUs.css";
 
-// API URLs
-const ABOUT_API = "https://localhost:5000/gatewaymenu/About";
-const ABOUT_FEATURE_API =
-  "https://localhost:5000/gatewaymenu/AboutFeature";
-
-// Load images from the existing assets folder
-const localImages = import.meta.glob("/src/assets/**/*", {
-  eager: true,
-  query: "?url",
-  import: "default",
-}) as Record<string, string>;
-
-// About API response
 interface About {
   id: number;
-  imagePath?: string;
-  userImagePath?: string;
-  title?: string;
-  heading?: string;
-  comment?: string;
-  description?: string;
-  firstDescription?: string;
-  secondDescription?: string;
-  description2?: string;
+  imagePath: string;
+  title: string;
+  description: string;
 }
 
-// AboutFeature API response
 interface AboutFeature {
   id: number;
   aboutId: number;
@@ -49,108 +28,126 @@ interface AboutFeature {
   description: string;
 }
 
-// Feature form
-interface FeatureForm {
-  aboutId: number;
-  imagePath: string;
-  title: string;
-  description: string;
-}
+type FormType = "about" | "feature" | null;
 
-const emptyForm: FeatureForm = {
-  aboutId: 1,
+const ABOUT_API = "https://localhost:5000/gatewaymenu/About";
+const ABOUT_FEATURE_API =
+  "https://localhost:5000/gatewaymenu/AboutFeature";
+
+const defaultAboutForm = {
   imagePath: "",
   title: "",
   description: "",
 };
 
-// Resolve image path from assets or API URL
-const getImageUrl = (imagePath?: string) => {
-  if (!imagePath) {
-    return "https://erickdc7.github.io/coffee-shop-website-design/image/about-img.png";
+const defaultFeatureForm = {
+  aboutId: 0,
+  imagePath: "",
+  title: "",
+  description: "",
+};
+
+// =====================================
+// GLOBAL ASSETS IMAGE LOADER
+// Enter only the image file name.
+// Example: about-img.png
+// =====================================
+
+const assetImages = import.meta.glob<string>(
+  "/src/assets/**/*",
+  {
+    eager: true,
+    query: "?url",
+    import: "default",
   }
+);
+
+function getImageUrl(fileName?: string) {
+  if (!fileName) return "";
 
   if (
-    imagePath.startsWith("http://") ||
-    imagePath.startsWith("https://") ||
-    imagePath.startsWith("data:")
+    fileName.startsWith("http://") ||
+    fileName.startsWith("https://")
   ) {
-    return imagePath;
+    return fileName;
   }
 
-  const normalizedPath = imagePath
+  const imageName = fileName
     .replace(/\\/g, "/")
-    .replace(/^\/+/, "")
-    .toLowerCase();
+    .split("/")
+    .pop()
+    ?.toLowerCase();
 
-  const matchedImage = Object.entries(localImages).find(([path]) => {
-    const normalizedAssetPath = path
-      .replace(/\\/g, "/")
-      .replace(/^\/+/, "")
-      .toLowerCase();
+  const matchedImage = Object.entries(assetImages).find(
+    ([path]) =>
+      path.split("/").pop()?.toLowerCase() === imageName
+  );
 
-    return (
-      normalizedAssetPath.endsWith(normalizedPath) ||
-      normalizedAssetPath.endsWith(
-        normalizedPath.replace(/^assets\//, "")
-      )
-    );
-  });
-
-  if (matchedImage) {
-    return matchedImage[1];
+  if (!matchedImage) {
+    console.error(`Image not found in src/assets: ${fileName}`);
+    return "";
   }
 
-  return imagePath.startsWith("/")
-    ? imagePath
-    : `/${imagePath}`;
-};
+  return matchedImage[1];
+}
 
-// API headers
-const getHeaders = () => {
-  const token = localStorage.getItem("token");
+// =====================================
+// API RESPONSE HELPERS
+// =====================================
 
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-};
+async function readResponse(response: Response) {
+  const text = await response.text();
 
-// Choose an icon based on feature title
-const getFeatureIcon = (title: string) => {
-  const value = title.toLowerCase();
+  if (!text) return null;
 
-  if (value.includes("branch") || value.includes("location")) {
-    return <MapPin size={32} />;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+function getArray(data: unknown): any[] {
+  if (Array.isArray(data)) return data;
+
+  if (data && typeof data === "object") {
+    const result = data as Record<string, unknown>;
+
+    if (Array.isArray(result.data)) return result.data;
+    if (Array.isArray(result.items)) return result.items;
+    if (Array.isArray(result.result)) return result.result;
   }
 
-  if (value.includes("delivery") || value.includes("deliver")) {
-    return <Truck size={32} />;
-  }
+  return [];
+}
 
-  return <Coffee size={32} />;
-};
+// =====================================
+// ABOUT US COMPONENT
+// =====================================
 
 function AboutUs() {
   const [about, setAbout] = useState<About | null>(null);
   const [features, setFeatures] = useState<AboutFeature[]>([]);
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
   const [isAdmin, setIsAdmin] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const [showForm, setShowForm] = useState(false);
+  const [formType, setFormType] = useState<FormType>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [formData, setFormData] = useState<FeatureForm>(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  // Check admin login
+  const [aboutForm, setAboutForm] = useState(defaultAboutForm);
+  const [featureForm, setFeatureForm] = useState(defaultFeatureForm);
+
+  const [error, setError] = useState("");
+
+  // =====================================
+  // ADMIN LOGIN CHECK
+  // =====================================
+
   useEffect(() => {
     const checkAdmin = () => {
-      const role = (
-        localStorage.getItem("role") || ""
-      ).toLowerCase();
+      const role = localStorage.getItem("role")?.toLowerCase();
 
       setIsAdmin(
         role === "admin" || role === "super_admin"
@@ -168,70 +165,95 @@ function AboutUs() {
     };
   }, []);
 
-  // GET About API
+  // =====================================
+  // API HEADERS
+  // =====================================
+
+  const getHeaders = () => {
+    const token = localStorage.getItem("token");
+
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  };
+
+  // =====================================
+  // FETCH ABOUT
+  // =====================================
+
   const fetchAbout = async () => {
-    try {
-      const response = await fetch(ABOUT_API);
+    const response = await fetch(ABOUT_API, {
+      method: "GET",
+      headers: getHeaders(),
+    });
 
-      if (!response.ok) {
-        throw new Error(
-          `About API failed: ${response.status}`
-        );
-      }
-
-      const result = await response.json();
-
-      // Supports either an object or an array response
-      const aboutData = Array.isArray(result)
-        ? result[0]
-        : result;
-
-      setAbout(aboutData || null);
-    } catch (err) {
-      console.error("About API error:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load About details."
-      );
+    if (!response.ok) {
+      throw new Error("Unable to load About information.");
     }
+
+    const data = await readResponse(response);
+    const aboutList = getArray(data);
+
+    const currentAbout =
+      aboutList.length > 0 ? aboutList[0] : null;
+
+    setAbout(currentAbout);
+
+    return currentAbout as About | null;
   };
 
-  // GET AboutFeature API
-  const fetchFeatures = async () => {
-    try {
-      const response = await fetch(ABOUT_FEATURE_API);
+  // =====================================
+  // FETCH ABOUT FEATURES
+  // =====================================
 
-      if (!response.ok) {
-        throw new Error(
-          `AboutFeature API failed: ${response.status}`
-        );
-      }
+  const fetchFeatures = async (aboutId?: number) => {
+    const response = await fetch(ABOUT_FEATURE_API, {
+      method: "GET",
+      headers: getHeaders(),
+    });
 
-      const result = await response.json();
-
-      setFeatures(Array.isArray(result) ? result : []);
-    } catch (err) {
-      console.error("AboutFeature API error:", err);
-      throw err;
+    if (!response.ok) {
+      throw new Error("Unable to load About features.");
     }
+
+    const data = await readResponse(response);
+    const featureList = getArray(data);
+
+    const filteredFeatures =
+      aboutId !== undefined
+        ? featureList.filter(
+            (feature: AboutFeature) =>
+              Number(feature.aboutId) === aboutId
+          )
+        : featureList;
+
+    setFeatures(filteredFeatures);
   };
 
-  // Load both APIs
+  // =====================================
+  // LOAD ALL DATA
+  // =====================================
+
   const loadData = async () => {
     setLoading(true);
     setError("");
 
     try {
-      await Promise.all([
-        fetchAbout(),
-        fetchFeatures(),
-      ]);
+      const currentAbout = await fetchAbout();
+
+      if (currentAbout) {
+        await fetchFeatures(currentAbout.id);
+      } else {
+        setFeatures([]);
+      }
     } catch (err) {
+      console.error("About section error:", err);
+
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to load About features."
+          : "Something went wrong while loading About information."
       );
     } finally {
       setLoading(false);
@@ -242,109 +264,168 @@ function AboutUs() {
     loadData();
   }, []);
 
-  // Open add form
-  const handleAdd = () => {
-    setEditingId(null);
+  // =====================================
+  // OPEN ABOUT FORM
+  // =====================================
 
-    setFormData({
-      ...emptyForm,
-      aboutId: about?.id || 1,
-    });
+  const openAboutForm = (item?: About) => {
+    setError("");
+    setFormType("about");
+    setEditingId(item?.id ?? null);
 
-    setShowForm(true);
+    setAboutForm(
+      item
+        ? {
+            imagePath: item.imagePath ?? "",
+            title: item.title ?? "",
+            description: item.description ?? "",
+          }
+        : defaultAboutForm
+    );
   };
 
-  // Open edit form
-  const handleEdit = (feature: AboutFeature) => {
-    setEditingId(feature.id);
+  // =====================================
+  // OPEN FEATURE FORM
+  // =====================================
 
-    setFormData({
-      aboutId: feature.aboutId,
-      imagePath: feature.imagePath,
-      title: feature.title,
-      description: feature.description,
-    });
-
-    setShowForm(true);
-  };
-
-  // Form input changes
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value } = e.target;
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]:
-        name === "aboutId" ? Number(value) : value,
-    }));
-  };
-
-  // ADD / UPDATE AboutFeature
-  const handleSave = async (
-    e: React.FormEvent<HTMLFormElement>
-  ) => {
-    e.preventDefault();
-
-    if (
-      !formData.title.trim() ||
-      !formData.description.trim() ||
-      !formData.imagePath.trim()
-    ) {
-      alert("Please fill all feature details.");
+  const openFeatureForm = (item?: AboutFeature) => {
+    if (!about?.id) {
+      setError("Please add the main About information first.");
       return;
     }
 
+    setError("");
+    setFormType("feature");
+    setEditingId(item?.id ?? null);
+
+    setFeatureForm(
+      item
+        ? {
+            aboutId: item.aboutId,
+            imagePath: item.imagePath ?? "",
+            title: item.title ?? "",
+            description: item.description ?? "",
+          }
+        : {
+            ...defaultFeatureForm,
+            aboutId: about.id,
+          }
+    );
+  };
+
+  // =====================================
+  // CLOSE FORM
+  // =====================================
+
+  const closeForm = () => {
+    setFormType(null);
+    setEditingId(null);
+    setAboutForm(defaultAboutForm);
+    setFeatureForm(defaultFeatureForm);
+    setError("");
+  };
+
+  // =====================================
+  // ADD / UPDATE ABOUT AND FEATURES
+  // =====================================
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!formType) return;
+
     setSaving(true);
+    setError("");
 
     try {
-      const isEditing = editingId !== null;
+      const isAbout = formType === "about";
 
-      const url = isEditing
-        ? `${ABOUT_FEATURE_API}/${editingId}`
+      const apiUrl = isAbout
+        ? ABOUT_API
         : ABOUT_FEATURE_API;
 
+      const body = isAbout
+        ? aboutForm
+        : featureForm;
+
+      const url = editingId
+        ? `${apiUrl}/${editingId}`
+        : apiUrl;
+
       const response = await fetch(url, {
-        method: isEditing ? "PUT" : "POST",
+        method: editingId ? "PUT" : "POST",
         headers: getHeaders(),
-        body: JSON.stringify(formData),
+        body: JSON.stringify(body),
       });
 
       if (!response.ok) {
-        const message = await response.text();
+        const responseData = await readResponse(response);
 
         throw new Error(
-          message || "Unable to save About feature."
+          typeof responseData === "string"
+            ? responseData
+            : `Unable to ${editingId ? "update" : "add"} information.`
         );
       }
 
-      setShowForm(false);
-      setEditingId(null);
-      setFormData(emptyForm);
-
-      await fetchFeatures();
-
-      alert(
-        isEditing
-          ? "About feature updated successfully."
-          : "About feature added successfully."
-      );
+      closeForm();
+      await loadData();
     } catch (err) {
       console.error("Save error:", err);
 
-      alert(
+      setError(
         err instanceof Error
           ? err.message
-          : "Something went wrong."
+          : "Unable to save information."
       );
     } finally {
       setSaving(false);
     }
   };
 
-  // DELETE AboutFeature
-  const handleDelete = async (id: number) => {
+  // =====================================
+  // DELETE ABOUT
+  // =====================================
+
+  const deleteAbout = async () => {
+    if (!about) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this About information?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const response = await fetch(
+        `${ABOUT_API}/${about.id}`,
+        {
+          method: "DELETE",
+          headers: getHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Unable to delete About information.");
+      }
+
+      await loadData();
+    } catch (err) {
+      console.error("Delete About error:", err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to delete About information."
+      );
+    }
+  };
+
+  // =====================================
+  // DELETE FEATURE
+  // =====================================
+
+  const deleteFeature = async (id: number) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this feature?"
     );
@@ -361,126 +442,166 @@ function AboutUs() {
       );
 
       if (!response.ok) {
-        const message = await response.text();
-
-        throw new Error(
-          message || "Unable to delete About feature."
-        );
+        throw new Error("Unable to delete feature.");
       }
 
-      await fetchFeatures();
-
-      alert("About feature deleted successfully.");
+      await fetchFeatures(about?.id);
     } catch (err) {
-      console.error("Delete error:", err);
+      console.error("Delete feature error:", err);
 
-      alert(
+      setError(
         err instanceof Error
           ? err.message
-          : "Something went wrong."
+          : "Unable to delete feature."
       );
     }
   };
 
+  // =====================================
+  // ORIGINAL FEATURE ICONS
+  // =====================================
+
+  const getFeatureIcon = (title: string) => {
+    const value = title.toLowerCase();
+
+    if (
+      value.includes("branch") ||
+      value.includes("location")
+    ) {
+      return <MapPin size={32} />;
+    }
+
+    if (
+      value.includes("deliver") ||
+      value.includes("truck")
+    ) {
+      return <Truck size={32} />;
+    }
+
+    return <Coffee size={32} />;
+  };
+
+  // =====================================
+  // LOADING
+  // =====================================
+
   if (loading) {
     return (
-      <section className="about-section">
-        <div style={{ textAlign: "center", padding: "50px" }}>
-          <Loader2 className="about-loading-icon" />
-          <p>Loading About Us...</p>
-        </div>
+      <section className="about-section" id="about">
+        <p className="about-loading">Loading About Us...</p>
       </section>
     );
   }
 
+  // =====================================
+  // UI
+  // =====================================
+
   return (
     <section className="about-section" id="about">
 
-      {/* Section Heading */}
+      {/* Section Heading - Same as Menu Heading */}
       <div className="about-heading">
         <span>ABOUT US</span>
         <h2>WHY CHOOSE US</h2>
       </div>
 
       {error && (
-        <p
-          style={{
-            textAlign: "center",
-            color: "red",
-            marginBottom: "20px",
-          }}
-        >
-          {error}
-        </p>
+        <p className="about-error">{error}</p>
+      )}
+
+      {/* Main About Admin Controls */}
+      {isAdmin && (
+        <div className="about-admin-actions">
+          {about ? (
+            <>
+              <button
+                type="button"
+                className="about-admin-icon edit"
+                title="Edit About"
+                onClick={() => openAboutForm(about)}
+              >
+                <Pencil size={17} />
+              </button>
+
+              <button
+                type="button"
+                className="about-admin-icon delete"
+                title="Delete About"
+                onClick={deleteAbout}
+              >
+                <Trash2 size={17} />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="about-admin-icon add"
+              title="Add About"
+              onClick={() => openAboutForm()}
+            >
+              <Plus size={17} />
+            </button>
+          )}
+        </div>
       )}
 
       {/* Main About Container */}
-      <div className="about-container">
+      {about ? (
+        <div className="about-container">
 
-        {/* Left Side Image */}
-        <div className="about-image">
-          <img
-            src={getImageUrl(
-              about?.imagePath || about?.userImagePath
-            )}
-            alt={about?.title || about?.heading || "About SSCafe"}
-          />
-        </div>
+          {/* Left Side Image */}
+          <div className="about-image">
+            <img
+              src={getImageUrl(about.imagePath)}
+              alt={about.title || "Freshly prepared coffee"}
+            />
+          </div>
 
-        {/* Right Side Content */}
-        <div className="about-content">
+          {/* Right Side Content */}
+          <div className="about-content">
 
-          <h3>
-            {about?.title ||
-              about?.heading ||
-              "What's Make Our Coffee Special!"}
-          </h3>
+            <h3>{about.title}</h3>
 
-          <p>
-            {about?.firstDescription ||
-              about?.description ||
-              about?.comment ||
-              ""}
-          </p>
+            <p>{about.description}</p>
 
-          {(about?.secondDescription ||
-            about?.description2) && (
-            <p>
-              {about.secondDescription ||
-                about.description2}
-            </p>
-          )}
+            <a href="#menu" className="about-btn">
+              Read More
+            </a>
 
-          <a href="#menu" className="about-btn">
-            Read More
-          </a>
+            {/* Three Feature Boxes */}
+            <div className="about-features">
 
-          {/* Admin Add Feature Button */}
-          {isAdmin && (
-            <div style={{ marginTop: "20px" }}>
-              <button
-                type="button"
-                onClick={handleAdd}
-                style={adminButtonStyle}
-              >
-                <Plus size={17} />
-                Add Feature
-              </button>
-            </div>
-          )}
-
-          {/* Three Dynamic Feature Boxes */}
-          <div className="about-features">
-
-            {features.length === 0 ? (
-              <p>No About features available.</p>
-            ) : (
-              features.map((feature) => (
+              {features.map((feature) => (
                 <div
                   className="about-feature-card"
                   key={feature.id}
-                  style={{ position: "relative" }}
                 >
+
+                  {/* Feature Admin Controls */}
+                  {isAdmin && (
+                    <div className="about-feature-actions">
+
+                      <button
+                        type="button"
+                        className="about-admin-icon edit"
+                        title="Edit Feature"
+                        onClick={() => openFeatureForm(feature)}
+                      >
+                        <Pencil size={14} />
+                      </button>
+
+                      <button
+                        type="button"
+                        className="about-admin-icon delete"
+                        title="Delete Feature"
+                        onClick={() => deleteFeature(feature.id)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+
+                    </div>
+                  )}
 
                   <div className="about-feature-icon">
                     {getFeatureIcon(feature.title)}
@@ -490,254 +611,189 @@ function AboutUs() {
 
                   <p>{feature.description}</p>
 
-                  {/* Admin Update and Delete Icons */}
-                  {isAdmin && (
-                    <div style={adminActionsStyle}>
-
-                      <button
-                        type="button"
-                        title="Update feature"
-                        onClick={() => handleEdit(feature)}
-                        style={editButtonStyle}
-                      >
-                        <Pencil size={15} />
-                      </button>
-
-                      <button
-                        type="button"
-                        title="Delete feature"
-                        onClick={() =>
-                          handleDelete(feature.id)
-                        }
-                        style={deleteButtonStyle}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-
-                    </div>
-                  )}
-
                 </div>
-              ))
-            )}
+              ))}
+
+              {/* Add Feature Button */}
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="about-add-feature-btn"
+                  onClick={() => openFeatureForm()}
+                >
+                  <Plus size={18} />
+                  Add Feature
+                </button>
+              )}
+
+            </div>
 
           </div>
+
         </div>
-      </div>
+      ) : (
+        isAdmin && (
+          <div className="about-empty">
+            <p>About information has not been added yet.</p>
 
-      {/* ADD / UPDATE FEATURE FORM */}
-      {showForm && isAdmin && (
-        <div style={modalOverlayStyle}>
+            <button
+              type="button"
+              className="about-add-feature-btn"
+              onClick={() => openAboutForm()}
+            >
+              <Plus size={18} />
+              Add About Information
+            </button>
+          </div>
+        )
+      )}
 
-          <form
-            onSubmit={handleSave}
-            style={modalStyle}
+      {/* =====================================
+          ADD / EDIT POPUP
+      ===================================== */}
+
+      {formType && (
+        <div
+          className="about-admin-overlay"
+          onClick={closeForm}
+        >
+          <div
+            className="about-admin-modal"
+            onClick={(event) => event.stopPropagation()}
           >
 
-            <div style={modalHeaderStyle}>
+            <div className="about-admin-modal-header">
               <h3>
-                {editingId !== null
-                  ? "Update About Feature"
-                  : "Add About Feature"}
+                {editingId ? "Edit" : "Add"}{" "}
+                {formType === "about" ? "About" : "Feature"}
               </h3>
 
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
-                style={closeButtonStyle}
+                className="about-admin-close"
+                onClick={closeForm}
+                aria-label="Close"
               >
-                <X size={22} />
+                <X size={21} />
               </button>
             </div>
 
-            <label style={labelStyle}>
-              About ID
-            </label>
+            <form onSubmit={handleSubmit}>
 
-            <input
-              type="number"
-              name="aboutId"
-              value={formData.aboutId}
-              onChange={handleChange}
-              required
-              style={inputStyle}
-            />
+              <label className="about-admin-label">
+                Image File Name
+              </label>
 
-            <label style={labelStyle}>
-              Image Path
-            </label>
+              <input
+                className="about-admin-input"
+                type="text"
+                placeholder="Example: about-img.png"
+                value={
+                  formType === "about"
+                    ? aboutForm.imagePath
+                    : featureForm.imagePath
+                }
+                onChange={(event) => {
+                  const value = event.target.value;
 
-            <input
-              type="text"
-              name="imagePath"
-              placeholder="assets/about/coffee.png"
-              value={formData.imagePath}
-              onChange={handleChange}
-              required
-              style={inputStyle}
-            />
+                  if (formType === "about") {
+                    setAboutForm((previous) => ({
+                      ...previous,
+                      imagePath: value,
+                    }));
+                  } else {
+                    setFeatureForm((previous) => ({
+                      ...previous,
+                      imagePath: value,
+                    }));
+                  }
+                }}
+                required
+              />
 
-            <label style={labelStyle}>
-              Feature Title
-            </label>
+              <label className="about-admin-label">
+                Title
+              </label>
 
-            <input
-              type="text"
-              name="title"
-              placeholder="Quality Coffee"
-              value={formData.title}
-              onChange={handleChange}
-              required
-              style={inputStyle}
-            />
+              <input
+                className="about-admin-input"
+                type="text"
+                placeholder="Enter title"
+                value={
+                  formType === "about"
+                    ? aboutForm.title
+                    : featureForm.title
+                }
+                onChange={(event) => {
+                  const value = event.target.value;
 
-            <label style={labelStyle}>
-              Description
-            </label>
+                  if (formType === "about") {
+                    setAboutForm((previous) => ({
+                      ...previous,
+                      title: value,
+                    }));
+                  } else {
+                    setFeatureForm((previous) => ({
+                      ...previous,
+                      title: value,
+                    }));
+                  }
+                }}
+                required
+              />
 
-            <textarea
-              name="description"
-              placeholder="Enter feature description"
-              value={formData.description}
-              onChange={handleChange}
-              required
-              rows={4}
-              style={inputStyle}
-            />
+              <label className="about-admin-label">
+                Description
+              </label>
 
-            <button
-              type="submit"
-              disabled={saving}
-              style={saveButtonStyle}
-            >
-              {saving ? (
-                <Loader2 size={17} />
-              ) : (
+              <textarea
+                className="about-admin-input about-admin-textarea"
+                placeholder="Enter description"
+                value={
+                  formType === "about"
+                    ? aboutForm.description
+                    : featureForm.description
+                }
+                onChange={(event) => {
+                  const value = event.target.value;
+
+                  if (formType === "about") {
+                    setAboutForm((previous) => ({
+                      ...previous,
+                      description: value,
+                    }));
+                  } else {
+                    setFeatureForm((previous) => ({
+                      ...previous,
+                      description: value,
+                    }));
+                  }
+                }}
+                required
+              />
+
+              <button
+                type="submit"
+                className="about-admin-save"
+                disabled={saving}
+              >
                 <Save size={17} />
-              )}
 
-              {saving
-                ? "Saving..."
-                : editingId !== null
-                  ? "Update Feature"
-                  : "Add Feature"}
-            </button>
+                {saving
+                  ? "Saving..."
+                  : editingId
+                    ? "Update"
+                    : "Save"}
+              </button>
 
-          </form>
+            </form>
+
+          </div>
         </div>
       )}
 
     </section>
   );
 }
-
-// Admin button styles
-const adminButtonStyle: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "7px",
-  padding: "9px 16px",
-  background: "#443",
-  color: "#fff",
-  border: "none",
-  cursor: "pointer",
-  fontFamily: "inherit",
-};
-
-const adminActionsStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "center",
-  gap: "8px",
-  marginTop: "12px",
-};
-
-const editButtonStyle: React.CSSProperties = {
-  background: "#b68d58",
-  color: "#fff",
-  border: "none",
-  padding: "7px",
-  cursor: "pointer",
-  display: "flex",
-  alignItems: "center",
-  borderRadius: "4px",
-};
-
-const deleteButtonStyle: React.CSSProperties = {
-  background: "#c0392b",
-  color: "#fff",
-  border: "none",
-  padding: "7px",
-  cursor: "pointer",
-  display: "flex",
-  alignItems: "center",
-  borderRadius: "4px",
-};
-
-const modalOverlayStyle: React.CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  background: "rgba(0,0,0,0.55)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  zIndex: 9999,
-  padding: "15px",
-};
-
-const modalStyle: React.CSSProperties = {
-  background: "#fff",
-  padding: "25px",
-  width: "100%",
-  maxWidth: "450px",
-  maxHeight: "90vh",
-  overflowY: "auto",
-  borderRadius: "8px",
-  display: "flex",
-  flexDirection: "column",
-  gap: "12px",
-};
-
-const modalHeaderStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  marginBottom: "10px",
-};
-
-const closeButtonStyle: React.CSSProperties = {
-  background: "transparent",
-  border: "none",
-  cursor: "pointer",
-};
-
-const labelStyle: React.CSSProperties = {
-  fontSize: "13px",
-  fontWeight: 600,
-  color: "#443",
-};
-
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  padding: "11px",
-  border: "1px solid #ddd",
-  outline: "none",
-  fontFamily: "inherit",
-  fontSize: "14px",
-  boxSizing: "border-box",
-};
-
-const saveButtonStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "center",
-  alignItems: "center",
-  gap: "8px",
-  padding: "12px",
-  background: "#443",
-  color: "#fff",
-  border: "none",
-  cursor: "pointer",
-  marginTop: "10px",
-  fontFamily: "inherit",
-};
 
 export default AboutUs;
