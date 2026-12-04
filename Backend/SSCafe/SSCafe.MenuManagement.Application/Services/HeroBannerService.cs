@@ -80,5 +80,5 @@ namespace SSCafe.MenuManagement.Application.Services
             _heroBanner.DeleteHeroBanner(id);
         }
     }
-    }
+}
 

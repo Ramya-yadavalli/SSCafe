@@ -27,6 +27,10 @@ builder.Services.AddScoped<IReview, ReviewRepository>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<IHeroBanner, HeroBannerRepository>();
 builder.Services.AddScoped<HeroBannerService>();
+builder.Services.AddScoped<IAbout, AboutRepository>();
+builder.Services.AddScoped<AboutService>();
+builder.Services.AddScoped<IAboutFeature, AboutFeatureRepository>();
+builder.Services.AddScoped<AboutFeatureService>();
 
 // Configure Serilog 
 builder.Services.AddSerilog((services, configuration) => configuration

@@ -364,3 +364,191 @@
     animation: none;
   }
 }
+
+
+
+/* =====================================
+   ABOUT ADMIN CRUD ICONS
+===================================== */
+
+.about-admin-actions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  z-index: 5;
+}
+
+.about-admin-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border: none;
+  border-radius: 4px;
+  color: white;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.about-admin-icon.add {
+  background: #16a34a;
+}
+
+.about-admin-icon.edit {
+  background: #b68d58;
+}
+
+.about-admin-icon.delete {
+  background: #c0392b;
+}
+
+.about-admin-icon:hover {
+  transform: scale(1.08);
+  opacity: 0.85;
+}
+
+/* =====================================
+   ADD FEATURE BUTTON
+===================================== */
+
+.about-add-feature-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  background: #443;
+  color: white;
+  border: 1px solid #443;
+  cursor: pointer;
+  font-family: inherit;
+  transition: 0.3s ease;
+}
+
+.about-add-feature-btn:hover {
+  background: #b68d58;
+}
+
+/* =====================================
+   FEATURE EDIT AND DELETE ICONS
+===================================== */
+
+.about-feature-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* =====================================
+   ADMIN MODAL
+===================================== */
+
+.about-admin-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 15px;
+}
+
+.about-admin-modal {
+  background: white;
+  padding: 25px;
+  width: 100%;
+  max-width: 450px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: 'Poppins', sans-serif;
+}
+
+.about-admin-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.about-admin-modal-header h3 {
+  color: #443;
+  font-size: 20px;
+  margin: 0;
+}
+
+.about-admin-close {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #443;
+}
+
+.about-admin-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #443;
+}
+
+.about-admin-input {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #ddd;
+  outline: none;
+  font-family: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.about-admin-input:focus {
+  border-color: #b68d58;
+}
+
+.about-admin-save {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: #443;
+  color: white;
+  border: none;
+  cursor: pointer;
+  margin-top: 10px;
+  font-family: inherit;
+  transition: 0.3s ease;
+}
+
+.about-admin-save:hover {
+  background: #b68d58;
+}
+
+.about-admin-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   ADMIN MOBILE RESPONSIVE
+===================================== */
+
+@media (max-width: 600px) {
+  .about-admin-modal {
+    padding: 20px;
+    max-width: 100%;
+  }
+
+  .about-admin-modal-header h3 {
+    font-size: 18px;
+  }
+
+  .about-admin-icon {
+    padding: 6px;
+  }
+}
