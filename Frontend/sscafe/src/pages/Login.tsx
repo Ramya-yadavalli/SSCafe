@@ -14,7 +14,7 @@ interface LoginProps {
   onLogin: (user: LoginUser) => void;
 }
 
-const API_URL = "https://localhost:5000/gatewayuser/Auth/login";
+const API_URL = "https://sscafe-user-api.onrender.com/api/Auth/login";
 
 const Login: React.FC<LoginProps> = ({
   isOpen,
