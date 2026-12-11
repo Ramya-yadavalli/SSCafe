@@ -1,4 +1,7 @@
 
+using Amazon;
+using Amazon.Runtime;
+using Amazon.S3;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Rewrite;
 using Microsoft.EntityFrameworkCore;
@@ -8,12 +11,36 @@ using SSCafe.MenuManagement.Application.Interfaces;
 using SSCafe.MenuManagement.Application.Services;
 using SSCafe.MenuManagement.Infrastructure.Data;
 using SSCafe.MenuManagement.Infrastructure.Repositories;
+using SSCafe.MenuManagement.Infrastructure.Services;
 using SSCafe.UserManagement.Middleware;
 using System.Text;
 
 
 Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
 var builder = WebApplication.CreateBuilder(args);
+
+var awsAccessKey = builder.Configuration["AWS:AccessKey"];
+var awsSecretKey = builder.Configuration["AWS:SecretKey"];
+
+if (string.IsNullOrWhiteSpace(awsAccessKey) ||
+    string.IsNullOrWhiteSpace(awsSecretKey))
+{
+    throw new Exception("AWS credentials are missing.");
+}
+
+var credentials = new BasicAWSCredentials(
+    awsAccessKey,
+    awsSecretKey
+);
+
+var region = RegionEndpoint.APSoutheast2;
+
+builder.Services.AddSingleton<IAmazonS3>(
+    new AmazonS3Client(credentials, region)
+);
+
+builder.Services.AddScoped<IFileStorageService, S3StorageService>();
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

@@ -49,8 +49,9 @@ const defaultFeatureForm = {
 
 // =====================================
 // GLOBAL ASSETS IMAGE LOADER
+// Used only for AboutFeature images.
 // Enter only the image file name.
-// Example: about-img.png
+// Example: feature-img.png
 // =====================================
 
 const assetImages = import.meta.glob<string>(
@@ -139,6 +140,9 @@ function AboutUs() {
   const [aboutForm, setAboutForm] = useState(defaultAboutForm);
   const [featureForm, setFeatureForm] = useState(defaultFeatureForm);
 
+  // Selected S3 upload file for main About only
+  const [aboutImageFile, setAboutImageFile] = useState<File | null>(null);
+
   const [error, setError] = useState("");
 
   // =====================================
@@ -169,11 +173,11 @@ function AboutUs() {
   // API HEADERS
   // =====================================
 
-  const getHeaders = () => {
+  const getHeaders = (isJson = true) => {
     const token = localStorage.getItem("token");
 
     return {
-      "Content-Type": "application/json",
+      ...(isJson ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     };
   };
@@ -272,6 +276,7 @@ function AboutUs() {
     setError("");
     setFormType("about");
     setEditingId(item?.id ?? null);
+    setAboutImageFile(null);
 
     setAboutForm(
       item
@@ -322,6 +327,7 @@ function AboutUs() {
     setEditingId(null);
     setAboutForm(defaultAboutForm);
     setFeatureForm(defaultFeatureForm);
+    setAboutImageFile(null);
     setError("");
   };
 
@@ -344,19 +350,36 @@ function AboutUs() {
         ? ABOUT_API
         : ABOUT_FEATURE_API;
 
-      const body = isAbout
-        ? aboutForm
-        : featureForm;
-
       const url = editingId
         ? `${apiUrl}/${editingId}`
         : apiUrl;
 
-      const response = await fetch(url, {
-        method: editingId ? "PUT" : "POST",
-        headers: getHeaders(),
-        body: JSON.stringify(body),
-      });
+      let response: Response;
+
+      if (isAbout) {
+        // Main About: send multipart/form-data for S3 upload.
+        const formData = new FormData();
+
+        formData.append("Title", aboutForm.title);
+        formData.append("Description", aboutForm.description);
+
+        if (aboutImageFile) {
+          formData.append("Image", aboutImageFile);
+        }
+
+        response = await fetch(url, {
+          method: editingId ? "PUT" : "POST",
+          headers: getHeaders(false),
+          body: formData,
+        });
+      } else {
+        // AboutFeature: keep the existing JSON request.
+        response = await fetch(url, {
+          method: editingId ? "PUT" : "POST",
+          headers: getHeaders(),
+          body: JSON.stringify(featureForm),
+        });
+      }
 
       if (!response.ok) {
         const responseData = await readResponse(response);
@@ -364,7 +387,8 @@ function AboutUs() {
         throw new Error(
           typeof responseData === "string"
             ? responseData
-            : `Unable to ${editingId ? "update" : "add"} information.`
+            : responseData?.message ||
+                `Unable to ${editingId ? "update" : "add"} information.`
         );
       }
 
@@ -550,10 +574,10 @@ function AboutUs() {
       {about ? (
         <div className="about-container">
 
-          {/* Left Side Image */}
+          {/* Left Side Image - S3 URL */}
           <div className="about-image">
             <img
-              src={getImageUrl(about.imagePath)}
+              src={about.imagePath}
               alt={about.title || "Freshly prepared coffee"}
             />
           </div>
@@ -680,36 +704,55 @@ function AboutUs() {
 
             <form onSubmit={handleSubmit}>
 
+              {/* About uses S3 file upload.
+                  Feature keeps local asset filename. */}
               <label className="about-admin-label">
-                Image File Name
+                {formType === "about"
+                  ? "Select About Image"
+                  : "Image File Name"}
               </label>
 
-              <input
-                className="about-admin-input"
-                type="text"
-                placeholder="Example: about-img.png"
-                value={
-                  formType === "about"
-                    ? aboutForm.imagePath
-                    : featureForm.imagePath
-                }
-                onChange={(event) => {
-                  const value = event.target.value;
+              {formType === "about" ? (
+                <>
+                  <input
+                    className="about-admin-input"
+                    type="file"
+                    accept="image/*"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null;
+                      setAboutImageFile(file);
+                    }}
+                    required={!editingId}
+                  />
 
-                  if (formType === "about") {
-                    setAboutForm((previous) => ({
-                      ...previous,
-                      imagePath: value,
-                    }));
-                  } else {
+                  {aboutImageFile && (
+                    <p>
+                      Selected image: {aboutImageFile.name}
+                    </p>
+                  )}
+
+                  {editingId && aboutForm.imagePath && (
+                    <p>
+                      Current image is stored in S3. Select a new
+                      image only if you want to replace it.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <input
+                  className="about-admin-input"
+                  type="text"
+                  placeholder="Example: about-feature.png"
+                  value={featureForm.imagePath}
+                  onChange={(event) => {
                     setFeatureForm((previous) => ({
                       ...previous,
-                      imagePath: value,
+                      imagePath: event.target.value,
                     }));
-                  }
-                }}
-                required
-              />
+                  }}
+                  required
+                />
+              )}
 
               <label className="about-admin-label">
                 Title
