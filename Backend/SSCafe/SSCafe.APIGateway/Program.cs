@@ -9,8 +9,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 
 // Load Ocelot configuration
+var ocelotConfigFile = builder.Environment.IsProduction()
+    ? "ocelot.Production.json"
+    : "ocelot.json";
+
 builder.Configuration.AddJsonFile(
-    "ocelot.json",
+    ocelotConfigFile,
     optional: false,
     reloadOnChange: true
 );

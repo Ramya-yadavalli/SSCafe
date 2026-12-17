@@ -25,31 +25,83 @@
 }
 
 
+
 /* =====================================
-   SECTION HEADING
+   SECTION HEADING - OVERLAPPING STYLE
 ===================================== */
 
 .about-heading {
-  text-align: center;
+  position: relative;
+  width: 100%;
+  height: 90px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   margin-bottom: 40px;
+  text-align: center;
 }
 
 .about-heading span {
-  display: inline-block;
-  color: #c7a17a;
-  font-size: 16px;
-  font-weight: 600;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  display: block;
+  color: transparent;
+  -webkit-text-stroke: 1px #c7c7c7;
+
+  font-size: 68px;
+  font-weight: 700;
   letter-spacing: 2px;
   text-transform: uppercase;
-  margin-bottom: 8px;
+  white-space: nowrap;
+
+  margin: 0;
+  z-index: 1;
 }
 
 .about-heading h2 {
+  position: relative;
+  z-index: 2;
+
   color: #443;
-  font-size: 32px;
+  font-size: 23px;
   font-weight: 700;
-  text-transform: uppercase;
+  text-transform: capitalize;
+
   margin: 0;
+  padding: 0;
+}
+
+/* =====================================
+   RESPONSIVE HEADING
+===================================== */
+
+@media (max-width: 600px) {
+  .about-heading {
+    height: 75px;
+    margin-bottom: 25px;
+  }
+
+  .about-heading span {
+    font-size: 43px;
+    letter-spacing: 1px;
+  }
+
+  .about-heading h2 {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 380px) {
+  .about-heading span {
+    font-size: 35px;
+  }
+
+  .about-heading h2 {
+    font-size: 15px;
+  }
 }
 
 
