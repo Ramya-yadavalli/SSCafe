@@ -82,16 +82,14 @@ builder.Services.AddScoped<UserRoleService>();
 
 var app = builder.Build();
 
-// Exception handling and request logging in all environments
+// Exception handling
 app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 app.UseSerilogRequestLogging();
 
-// Swagger only in Development
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+// Enable Swagger in all environments
+app.UseSwagger();
+
+app.UseSwaggerUI();
 
 app.UseCors("AllowAll");
 
