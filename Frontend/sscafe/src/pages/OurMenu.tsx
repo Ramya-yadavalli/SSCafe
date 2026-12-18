@@ -19,7 +19,11 @@ interface MenuForm {
   ImagePath: string;
 }
 
-const API_URL = "https://localhost:5000/gatewaymenu/Menu";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://sscafe-api-gateway.onrender.com";
+
+const API_URL = `${API_BASE_URL}/gatewaymenu/Menu`;
 
 // Automatically load images from src/assets
 const imageFiles = import.meta.glob(
