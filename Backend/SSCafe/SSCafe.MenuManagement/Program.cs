@@ -3,7 +3,6 @@ using Amazon;
 using Amazon.Runtime;
 using Amazon.S3;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Rewrite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
@@ -12,9 +11,8 @@ using SSCafe.MenuManagement.Application.Services;
 using SSCafe.MenuManagement.Infrastructure.Data;
 using SSCafe.MenuManagement.Infrastructure.Repositories;
 using SSCafe.MenuManagement.Infrastructure.Services;
-using SSCafe.UserManagement.Middleware;
 using System.Text;
-
+using SSCafe.MenuManagement.Middleware;
 
 Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
 var builder = WebApplication.CreateBuilder(args);
@@ -93,10 +91,11 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+app.UseSwagger();
+app.UseSwaggerUI();
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    
     app.UseSerilogRequestLogging();
     app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 }
