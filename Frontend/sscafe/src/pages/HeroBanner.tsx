@@ -3,7 +3,13 @@ import { useEffect, useState, type ChangeEvent } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import "./HeroBanner.css";
 
-const API_URL = "https://localhost:5000/gatewaymenu/HeroBanner";
+// const API_URL = "https://localhost:5000/gatewaymenu/HeroBanner";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://sscafe-api-gateway.onrender.com";
+
+const API_URL = `${API_BASE_URL}/gatewaymenu/HeroBanner`;
 
 // Automatically load all images from src/assets and its subfolders
 const assetFiles = import.meta.glob(

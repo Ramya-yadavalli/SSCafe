@@ -2,7 +2,11 @@
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import "./BookTable.css";
 
-const BOOKING_API = "https://localhost:5000/gatewaymenu/BookATable";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://sscafe-api-gateway.onrender.com";
+
+const API_URL = `${API_BASE_URL}/gatewaymenu/BookATable`;
 
 interface BookingFormData {
   name: string;
@@ -55,7 +59,7 @@ function BookTable() {
     setLoading(true);
 
     try {
-      const response = await fetch(BOOKING_API, {
+      const response = await fetch(API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

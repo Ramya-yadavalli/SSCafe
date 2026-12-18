@@ -30,10 +30,18 @@ interface AboutFeature {
 
 type FormType = "about" | "feature" | null;
 
-const ABOUT_API = "https://localhost:5000/gatewaymenu/About";
-const ABOUT_FEATURE_API =
-  "https://localhost:5000/gatewaymenu/AboutFeature";
+// const ABOUT_API = "https://localhost:5000/gatewaymenu/About";
+// const ABOUT_FEATURE_API =
+//   "https://localhost:5000/gatewaymenu/AboutFeature";
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://sscafe-api-gateway.onrender.com";
+
+const ABOUT_API = `${API_BASE_URL}/gatewaymenu/About`;
+
+const ABOUT_FEATURE_API =
+  `${API_BASE_URL}/gatewaymenu/AboutFeature`;
 const defaultAboutForm = {
   imagePath: "",
   title: "",

@@ -32,7 +32,13 @@ interface ReviewForm {
 // API URL
 // ================================
 
-const API_URL = "https://localhost:5000/gatewaymenu/Review";
+// const API_URL = "https://localhost:5000/gatewaymenu/Review";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://sscafe-api-gateway.onrender.com";
+
+const API_URL = `${API_BASE_URL}/gatewaymenu/Review`;
 
 // ================================
 // LOAD ALL ASSET IMAGES GLOBALLY
