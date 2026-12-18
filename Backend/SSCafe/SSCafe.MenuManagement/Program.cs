@@ -92,7 +92,14 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 app.UseSwagger();
-app.UseSwaggerUI();
+
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint(
+        "/swagger/v1/swagger.json",
+        "SSCafe.MenuManagement 1.0"
+    );
+});
 if (app.Environment.IsDevelopment())
 {
     
