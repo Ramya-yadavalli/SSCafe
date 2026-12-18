@@ -19,3 +19,4 @@
 # React
 node_modules/
 dist/
+publish-gateway/
