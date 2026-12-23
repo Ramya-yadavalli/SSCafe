@@ -16,7 +16,6 @@ interface MenuForm {
   MenuTitle: string;
   Description: string;
   Price: string;
-  ImagePath: string;
 }
 
 const API_BASE_URL =
@@ -25,7 +24,11 @@ const API_BASE_URL =
 
 const API_URL = `${API_BASE_URL}/gatewaymenu/Menu`;
 
-// Automatically load images from src/assets
+// =====================================
+// IMAGE URL HELPER
+// Supports S3 URLs and old local assets
+// =====================================
+
 const imageFiles = import.meta.glob(
   "/src/assets/*.{png,jpg,jpeg,webp,svg}",
   {
@@ -55,15 +58,23 @@ const getImageUrl = (imagePath: string): string => {
   return matchedImage?.[1] || "/placeholder.png";
 };
 
+// =====================================
+// EMPTY FORM
+// =====================================
+
 const emptyForm: MenuForm = {
   MenuTitle: "",
   Description: "",
   Price: "",
-  ImagePath: "",
 };
+
+// =====================================
+// OUR MENU COMPONENT
+// =====================================
 
 const OurMenu: FC = () => {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -73,13 +84,26 @@ const OurMenu: FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+
   const [formData, setFormData] = useState<MenuForm>(emptyForm);
+
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [currentImage, setCurrentImage] = useState("");
+
   const [saving, setSaving] = useState(false);
 
-  // Only admin can add, edit or delete menu items
-  const isAdmin = userRole.trim().toLowerCase() === "admin";
+  // =====================================
+  // ADMIN CHECK
+  // =====================================
 
-  // Update role immediately after login or logout
+  const isAdmin =
+    userRole.trim().toLowerCase() === "admin" ||
+    userRole.trim().toLowerCase() === "super_admin";
+
+  // =====================================
+  // UPDATE ROLE AFTER LOGIN / LOGOUT
+  // =====================================
+
   useEffect(() => {
     const updateRole = () => {
       setUserRole(localStorage.getItem("role") || "");
@@ -96,7 +120,10 @@ const OurMenu: FC = () => {
     };
   }, []);
 
-  // Fetch menu items from backend
+  // =====================================
+  // FETCH MENU ITEMS
+  // =====================================
+
   const fetchMenuItems = async () => {
     try {
       setLoading(true);
@@ -107,7 +134,6 @@ const OurMenu: FC = () => {
       const response = await fetch(API_URL, {
         method: "GET",
         headers: {
-          "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
@@ -118,10 +144,6 @@ const OurMenu: FC = () => {
 
       const result = await response.json();
 
-      // Supports API responses such as:
-      // [ ... ]
-      // { data: [ ... ] }
-      // { Data: [ ... ] }
       const data = result.data ?? result.Data ?? result;
 
       if (!Array.isArray(data)) {
@@ -134,21 +156,25 @@ const OurMenu: FC = () => {
           item.menuId ??
           item.id ??
           item.Id,
+
         image:
           item.ImagePath ??
           item.imagePath ??
           item.image ??
           "",
+
         name:
           item.MenuTitle ??
           item.menuTitle ??
           item.name ??
           item.Name ??
           "",
+
         description:
           item.Description ??
           item.description ??
           "",
+
         price: Number(
           item.Price ??
           item.price ??
@@ -159,8 +185,11 @@ const OurMenu: FC = () => {
       setMenuItems(formattedItems);
     } catch (err) {
       console.error("Menu fetch error:", err);
+
       setError(
-        err instanceof Error ? err.message : "Something went wrong."
+        err instanceof Error
+          ? err.message
+          : "Something went wrong."
       );
     } finally {
       setLoading(false);
@@ -171,14 +200,23 @@ const OurMenu: FC = () => {
     fetchMenuItems();
   }, []);
 
-  // Open Add popup
+  // =====================================
+  // OPEN ADD POPUP
+  // =====================================
+
   const handleAdd = () => {
     setEditingId(null);
     setFormData(emptyForm);
+    setImageFile(null);
+    setCurrentImage("");
+    setError("");
     setIsModalOpen(true);
   };
 
-  // Open Edit popup
+  // =====================================
+  // OPEN EDIT POPUP
+  // =====================================
+
   const handleEdit = (item: MenuItem) => {
     setEditingId(item.id);
 
@@ -186,15 +224,21 @@ const OurMenu: FC = () => {
       MenuTitle: item.name,
       Description: item.description,
       Price: String(item.price),
-      ImagePath: item.image.split(/[\\/]/).pop() || "",
     });
+
+    setCurrentImage(item.image);
+    setImageFile(null);
+    setError("");
 
     setIsModalOpen(true);
   };
 
-  // Handle form input changes
+  // =====================================
+  // HANDLE TEXT INPUT CHANGES
+  // =====================================
+
   const handleChange = (
-    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
 
@@ -204,59 +248,110 @@ const OurMenu: FC = () => {
     }));
   };
 
-  // Add or Update menu item
+  // =====================================
+  // HANDLE IMAGE FILE SELECTION
+  // =====================================
+
+  const handleImageChange = (
+    e: ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0] ?? null;
+
+    if (file && !file.type.startsWith("image/")) {
+      setError("Please select a valid image file.");
+      e.target.value = "";
+      return;
+    }
+
+    setError("");
+    setImageFile(file);
+  };
+
+  // =====================================
+  // ADD / UPDATE MENU ITEM
+  // S3 IMAGE UPLOAD USING FORMDATA
+  // =====================================
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!isAdmin) return;
 
+    if (editingId === null && !imageFile) {
+      setError("Please select a menu image.");
+      return;
+    }
+
+    if (!formData.MenuTitle.trim() || !formData.Description.trim()) {
+      setError("Please enter the menu title and description.");
+      return;
+    }
+
+    if (Number(formData.Price) < 0 || !formData.Price) {
+      setError("Please enter a valid price.");
+      return;
+    }
+
     try {
       setSaving(true);
+      setError("");
 
       const token = localStorage.getItem("token");
 
-      const payload = {
-        MenuTitle: formData.MenuTitle,
-        Description: formData.Description,
-        Price: Number(formData.Price),
-        ImagePath: formData.ImagePath,
-      };
-
       const isEditing = editingId !== null;
+
+      const payload = new FormData();
+
+      payload.append("MenuTitle", formData.MenuTitle);
+      payload.append("Description", formData.Description);
+      payload.append("Price", formData.Price);
+
+      // Attach selected image.
+      // If editing without a new image, backend retains old S3 URL.
+
+      if (imageFile) {
+        payload.append("Image", imageFile);
+      }
 
       const response = await fetch(
         isEditing ? `${API_URL}/${editingId}` : API_URL,
         {
           method: isEditing ? "PUT" : "POST",
           headers: {
-            "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify(payload),
+          body: payload,
         }
       );
 
       if (!response.ok) {
         const message = await response.text();
-        throw new Error(message || "Unable to save menu item.");
+
+        throw new Error(
+          message || "Unable to save menu item."
+        );
       }
 
-      setIsModalOpen(false);
-      setEditingId(null);
-      setFormData(emptyForm);
+      closeModal();
 
       await fetchMenuItems();
     } catch (err) {
       console.error("Menu save error:", err);
-      alert(
-        err instanceof Error ? err.message : "Unable to save menu item."
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to save menu item."
       );
     } finally {
       setSaving(false);
     }
   };
 
-  // Delete menu item
+  // =====================================
+  // DELETE MENU ITEM
+  // =====================================
+
   const handleDelete = async (id: number) => {
     if (!isAdmin) return;
 
@@ -283,28 +378,55 @@ const OurMenu: FC = () => {
       await fetchMenuItems();
     } catch (err) {
       console.error("Menu delete error:", err);
+
       alert(
-        err instanceof Error ? err.message : "Unable to delete menu item."
+        err instanceof Error
+          ? err.message
+          : "Unable to delete menu item."
       );
     }
   };
 
-  // Close popup
+  // =====================================
+  // CLOSE POPUP
+  // =====================================
+
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingId(null);
     setFormData(emptyForm);
+    setImageFile(null);
+    setCurrentImage("");
+    setError("");
   };
+
+  // =====================================
+  // IMAGE PREVIEW
+  // =====================================
+
+  const previewImage = imageFile
+    ? URL.createObjectURL(imageFile)
+    : currentImage
+      ? getImageUrl(currentImage)
+      : "";
+
+  // =====================================
+  // UI
+  // =====================================
 
   return (
     <section className="menu-section" id="menu">
 
-      {/* Section Heading */}
+      {/* SECTION HEADING */}
+
       <div className="menu-heading">
+
         <span>OUR MENU</span>
+
         <h2>Popular Menu</h2>
 
-        {/* Add icon - Admin only */}
+        {/* ADD ICON - ADMIN ONLY */}
+
         {isAdmin && (
           <button
             type="button"
@@ -315,34 +437,44 @@ const OurMenu: FC = () => {
             <Plus size={22} />
           </button>
         )}
+
       </div>
 
-      {/* Dynamic Menu Items */}
+      {/* DYNAMIC MENU ITEMS */}
+
       <div className="menu-container">
 
         {loading && (
-          <p className="menu-status">Loading menu items...</p>
+          <p className="menu-status">
+            Loading menu items...
+          </p>
         )}
 
-        {!loading && error && (
-          <p className="menu-status">{error}</p>
+        {!loading && error && !menuItems.length && (
+          <p className="menu-status">
+            {error}
+          </p>
         )}
 
         {!loading && !error && menuItems.length === 0 && (
-          <p className="menu-status">No menu items available.</p>
+          <p className="menu-status">
+            No menu items available.
+          </p>
         )}
 
         {!loading &&
           menuItems.map((item) => (
             <div className="menu-card" key={item.id}>
 
-              {/* Existing Animated Border Corners */}
+              {/* EXISTING ANIMATED BORDER CORNERS */}
+
               <span className="menu-corner top-left"></span>
               <span className="menu-corner top-right"></span>
               <span className="menu-corner bottom-left"></span>
               <span className="menu-corner bottom-right"></span>
 
-              {/* Edit and Delete - Admin only */}
+              {/* EDIT AND DELETE - ADMIN ONLY */}
+
               {isAdmin && (
                 <div className="menu-admin-actions">
 
@@ -367,8 +499,10 @@ const OurMenu: FC = () => {
                 </div>
               )}
 
-              {/* Existing Coffee Image */}
+              {/* MENU IMAGE - S3 */}
+
               <div className="menu-image">
+
                 <img
                   src={getImageUrl(item.image)}
                   alt={item.name}
@@ -376,10 +510,13 @@ const OurMenu: FC = () => {
                     e.currentTarget.src = "/placeholder.png";
                   }}
                 />
+
               </div>
 
-              {/* Existing Menu Details */}
+              {/* MENU DETAILS */}
+
               <div className="menu-details">
+
                 <h3>{item.name}</h3>
 
                 <p>{item.description}</p>
@@ -387,6 +524,7 @@ const OurMenu: FC = () => {
                 <div className="menu-price">
                   ₹{item.price.toFixed(2)}
                 </div>
+
               </div>
 
             </div>
@@ -394,7 +532,8 @@ const OurMenu: FC = () => {
 
       </div>
 
-      {/* Add / Edit Popup - Admin only */}
+      {/* ADD / EDIT POPUP - ADMIN ONLY */}
+
       {isAdmin && isModalOpen && (
         <div
           className="menu-modal-overlay"
@@ -406,8 +545,11 @@ const OurMenu: FC = () => {
           >
 
             <div className="menu-modal-header">
+
               <h2>
-                {editingId !== null ? "Edit Menu Item" : "Add Menu Item"}
+                {editingId !== null
+                  ? "Edit Menu Item"
+                  : "Add Menu Item"}
               </h2>
 
               <button
@@ -417,12 +559,17 @@ const OurMenu: FC = () => {
               >
                 <X size={20} />
               </button>
+
             </div>
 
             <form onSubmit={handleSubmit}>
 
+              {/* MENU TITLE */}
+
               <div className="menu-form-group">
+
                 <label>Menu Title</label>
+
                 <input
                   type="text"
                   name="MenuTitle"
@@ -431,10 +578,15 @@ const OurMenu: FC = () => {
                   placeholder="Enter menu title"
                   required
                 />
+
               </div>
 
+              {/* DESCRIPTION */}
+
               <div className="menu-form-group">
+
                 <label>Description</label>
+
                 <textarea
                   name="Description"
                   value={formData.Description}
@@ -442,10 +594,15 @@ const OurMenu: FC = () => {
                   placeholder="Enter description"
                   required
                 />
+
               </div>
 
+              {/* PRICE */}
+
               <div className="menu-form-group">
+
                 <label>Price</label>
+
                 <input
                   type="number"
                   name="Price"
@@ -456,42 +613,65 @@ const OurMenu: FC = () => {
                   step="0.01"
                   required
                 />
+
               </div>
+
+              {/* S3 IMAGE UPLOAD */}
 
               <div className="menu-form-group">
+
                 <label>Select Menu Image</label>
 
-                <select
-                  name="ImagePath"
-                  value={formData.ImagePath}
-                  onChange={handleChange}
-                  required
-                >
-                  <option value="">Select image</option>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  required={editingId === null}
+                />
 
-                  {Object.keys(imageFiles).map((path) => {
-                    const fileName = path.split("/").pop() || path;
+                {editingId !== null && !imageFile && (
+                  <p>
+                    Select a new image only if you want to replace
+                    the existing S3 image.
+                  </p>
+                )}
 
-                    return (
-                      <option key={path} value={fileName}>
-                        {fileName}
-                      </option>
-                    );
-                  })}
-                </select>
+                {imageFile && (
+                  <p>
+                    Selected image: {imageFile.name}
+                  </p>
+                )}
+
               </div>
 
-              {/* Image Preview */}
-              {formData.ImagePath && (
+              {/* IMAGE PREVIEW */}
+
+              {previewImage && (
                 <div className="menu-preview">
+
                   <img
-                    src={getImageUrl(formData.ImagePath)}
+                    src={previewImage}
                     alt="Menu preview"
+                    onError={(e) => {
+                      e.currentTarget.src = "/placeholder.png";
+                    }}
                   />
+
                 </div>
               )}
 
+              {/* ERROR MESSAGE */}
+
+              {error && (
+                <p className="menu-status">
+                  {error}
+                </p>
+              )}
+
+              {/* FORM BUTTONS */}
+
               <div className="menu-form-buttons">
+
                 <button
                   type="button"
                   className="cancel-menu-btn"
@@ -508,12 +688,14 @@ const OurMenu: FC = () => {
                   {saving
                     ? "Saving..."
                     : editingId !== null
-                    ? "Update Menu"
-                    : "Save Menu"}
+                      ? "Update Menu"
+                      : "Save Menu"}
                 </button>
+
               </div>
 
             </form>
+
           </div>
         </div>
       )}

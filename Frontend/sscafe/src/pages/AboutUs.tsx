@@ -30,6 +30,10 @@ interface AboutFeature {
 
 type FormType = "about" | "feature" | null;
 
+// =====================================
+// API URLS
+// =====================================
+
 // const ABOUT_API = "https://localhost:5000/gatewaymenu/About";
 // const ABOUT_FEATURE_API =
 //   "https://localhost:5000/gatewaymenu/AboutFeature";
@@ -42,6 +46,7 @@ const ABOUT_API = `${API_BASE_URL}/gatewaymenu/About`;
 
 const ABOUT_FEATURE_API =
   `${API_BASE_URL}/gatewaymenu/AboutFeature`;
+
 const defaultAboutForm = {
   imagePath: "",
   title: "",
@@ -57,9 +62,8 @@ const defaultFeatureForm = {
 
 // =====================================
 // GLOBAL ASSETS IMAGE LOADER
-// Used only for AboutFeature images.
-// Enter only the image file name.
-// Example: feature-img.png
+// Used as fallback for old local images.
+// S3 URLs are returned directly.
 // =====================================
 
 const assetImages = import.meta.glob<string>(
@@ -148,8 +152,9 @@ function AboutUs() {
   const [aboutForm, setAboutForm] = useState(defaultAboutForm);
   const [featureForm, setFeatureForm] = useState(defaultFeatureForm);
 
-  // Selected S3 upload file for main About only
+  // Selected S3 upload files
   const [aboutImageFile, setAboutImageFile] = useState<File | null>(null);
+  const [featureImageFile, setFeatureImageFile] = useState<File | null>(null);
 
   const [error, setError] = useState("");
 
@@ -310,6 +315,7 @@ function AboutUs() {
     setError("");
     setFormType("feature");
     setEditingId(item?.id ?? null);
+    setFeatureImageFile(null);
 
     setFeatureForm(
       item
@@ -336,11 +342,13 @@ function AboutUs() {
     setAboutForm(defaultAboutForm);
     setFeatureForm(defaultFeatureForm);
     setAboutImageFile(null);
+    setFeatureImageFile(null);
     setError("");
   };
 
   // =====================================
   // ADD / UPDATE ABOUT AND FEATURES
+  // S3 IMAGE UPLOAD USING FORMDATA
   // =====================================
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -362,32 +370,30 @@ function AboutUs() {
         ? `${apiUrl}/${editingId}`
         : apiUrl;
 
-      let response: Response;
+      const formData = new FormData();
 
       if (isAbout) {
-        // Main About: send multipart/form-data for S3 upload.
-        const formData = new FormData();
-
         formData.append("Title", aboutForm.title);
         formData.append("Description", aboutForm.description);
 
         if (aboutImageFile) {
           formData.append("Image", aboutImageFile);
         }
-
-        response = await fetch(url, {
-          method: editingId ? "PUT" : "POST",
-          headers: getHeaders(false),
-          body: formData,
-        });
       } else {
-        // AboutFeature: keep the existing JSON request.
-        response = await fetch(url, {
-          method: editingId ? "PUT" : "POST",
-          headers: getHeaders(),
-          body: JSON.stringify(featureForm),
-        });
+        formData.append("AboutId", String(featureForm.aboutId));
+        formData.append("Title", featureForm.title);
+        formData.append("Description", featureForm.description);
+
+        if (featureImageFile) {
+          formData.append("Image", featureImageFile);
+        }
       }
+
+      const response = await fetch(url, {
+        method: editingId ? "PUT" : "POST",
+        headers: getHeaders(false),
+        body: formData,
+      });
 
       if (!response.ok) {
         const responseData = await readResponse(response);
@@ -585,7 +591,7 @@ function AboutUs() {
           {/* Left Side Image - S3 URL */}
           <div className="about-image">
             <img
-              src={about.imagePath}
+              src={getImageUrl(about.imagePath)}
               alt={about.title || "Freshly prepared coffee"}
             />
           </div>
@@ -635,8 +641,22 @@ function AboutUs() {
                     </div>
                   )}
 
+                  {/* Feature S3 Image */}
                   <div className="about-feature-icon">
-                    {getFeatureIcon(feature.title)}
+                    {feature.imagePath ? (
+                      <img
+                        src={getImageUrl(feature.imagePath)}
+                        alt={feature.title}
+                        style={{
+                          width: "48px",
+                          height: "48px",
+                          objectFit: "cover",
+                          borderRadius: "50%",
+                        }}
+                      />
+                    ) : (
+                      getFeatureIcon(feature.title)
+                    )}
                   </div>
 
                   <h4>{feature.title}</h4>
@@ -712,12 +732,9 @@ function AboutUs() {
 
             <form onSubmit={handleSubmit}>
 
-              {/* About uses S3 file upload.
-                  Feature keeps local asset filename. */}
+              {/* Both About and AboutFeature use S3 file uploads. */}
               <label className="about-admin-label">
-                {formType === "about"
-                  ? "Select About Image"
-                  : "Image File Name"}
+                Select {formType === "about" ? "About" : "Feature"} Image
               </label>
 
               {formType === "about" ? (
@@ -747,19 +764,31 @@ function AboutUs() {
                   )}
                 </>
               ) : (
-                <input
-                  className="about-admin-input"
-                  type="text"
-                  placeholder="Example: about-feature.png"
-                  value={featureForm.imagePath}
-                  onChange={(event) => {
-                    setFeatureForm((previous) => ({
-                      ...previous,
-                      imagePath: event.target.value,
-                    }));
-                  }}
-                  required
-                />
+                <>
+                  <input
+                    className="about-admin-input"
+                    type="file"
+                    accept="image/*"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null;
+                      setFeatureImageFile(file);
+                    }}
+                    required={!editingId}
+                  />
+
+                  {featureImageFile && (
+                    <p>
+                      Selected image: {featureImageFile.name}
+                    </p>
+                  )}
+
+                  {editingId && featureForm.imagePath && (
+                    <p>
+                      Current image is stored in S3. Select a new
+                      image only if you want to replace it.
+                    </p>
+                  )}
+                </>
               )}
 
               <label className="about-admin-label">

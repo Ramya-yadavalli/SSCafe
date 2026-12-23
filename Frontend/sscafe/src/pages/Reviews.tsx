@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent, type ChangeEvent } from "react";
 import { Star, Quote, Plus, Pencil, Trash2, X } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Autoplay } from "swiper/modules";
@@ -23,7 +23,6 @@ interface Review {
 
 interface ReviewForm {
   UserName: string;
-  UserImagePath: string;
   Comment: string;
   Rating: number;
 }
@@ -32,8 +31,6 @@ interface ReviewForm {
 // API URL
 // ================================
 
-// const API_URL = "https://localhost:5000/gatewaymenu/Review";
-
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   "https://sscafe-api-gateway.onrender.com";
@@ -41,7 +38,8 @@ const API_BASE_URL =
 const API_URL = `${API_BASE_URL}/gatewaymenu/Review`;
 
 // ================================
-// LOAD ALL ASSET IMAGES GLOBALLY
+// IMAGE URL HELPER
+// Supports S3 URLs and local assets
 // ================================
 
 const reviewImages = import.meta.glob(
@@ -53,19 +51,13 @@ const reviewImages = import.meta.glob(
   }
 ) as Record<string, string>;
 
-// ================================
-// IMAGE FILE NAME RESOLVER
-// ================================
-
 const getReviewImage = (imageName: string) => {
   if (!imageName) return "/placeholder.png";
 
-  // Support absolute URLs too
   if (/^https?:\/\//i.test(imageName)) {
     return imageName;
   }
 
-  // Get only filename
   const fileName = imageName
     .split(/[\\/]/)
     .pop()
@@ -87,7 +79,6 @@ const getReviewImage = (imageName: string) => {
 // ================================
 
 function Reviews() {
-
   const [reviews, setReviews] = useState<Review[]>([]);
 
   const [userRole, setUserRole] = useState(
@@ -102,22 +93,25 @@ function Reviews() {
 
   const [error, setError] = useState("");
 
+  const [imageFile, setImageFile] = useState<File | null>(null);
+
+  const [currentImage, setCurrentImage] = useState("");
+
   const [formData, setFormData] = useState<ReviewForm>({
     UserName: "",
-    UserImagePath: "",
     Comment: "",
     Rating: 5,
   });
 
   const isAdmin =
-    userRole.trim().toLowerCase() === "admin";
+    userRole.trim().toLowerCase() === "admin" ||
+    userRole.trim().toLowerCase() === "super_admin";
 
   // ================================
   // UPDATE ROLE AFTER LOGIN / LOGOUT
   // ================================
 
   useEffect(() => {
-
     const updateUserRole = () => {
       setUserRole(localStorage.getItem("role") || "");
     };
@@ -125,11 +119,12 @@ function Reviews() {
     window.addEventListener("authChanged", updateUserRole);
     window.addEventListener("storage", updateUserRole);
 
+    updateUserRole();
+
     return () => {
       window.removeEventListener("authChanged", updateUserRole);
       window.removeEventListener("storage", updateUserRole);
     };
-
   }, []);
 
   // ================================
@@ -137,9 +132,7 @@ function Reviews() {
   // ================================
 
   const fetchReviews = async () => {
-
     try {
-
       const response = await fetch(API_URL);
 
       if (!response.ok) {
@@ -150,30 +143,27 @@ function Reviews() {
 
       const data = Array.isArray(result)
         ? result
-        : result.data ?? [];
+        : result.data ?? result.Data ?? [];
 
       const formattedReviews: Review[] = data.map(
         (item: any) => ({
           id: item.Id ?? item.id,
-          name: item.UserName ?? item.userName,
-          image: item.UserImagePath ?? item.userImagePath,
-          review: item.Comment ?? item.comment,
+          name: item.UserName ?? item.userName ?? "",
+          image: item.UserImagePath ?? item.userImagePath ?? "",
+          review: item.Comment ?? item.comment ?? "",
           rating: item.Rating ?? item.rating ?? 5,
         })
       );
 
       setReviews(formattedReviews);
-
+      setError("");
     } catch (err) {
-
       console.error("Review Fetch Error:", err);
 
       setError(
         "Unable to load reviews. Please check your API."
       );
-
     }
-
   };
 
   useEffect(() => {
@@ -185,19 +175,18 @@ function Reviews() {
   // ================================
 
   const handleAdd = () => {
-
     setEditingId(null);
     setError("");
+    setImageFile(null);
+    setCurrentImage("");
 
     setFormData({
       UserName: "",
-      UserImagePath: "",
       Comment: "",
       Rating: 5,
     });
 
     setIsModalOpen(true);
-
   };
 
   // ================================
@@ -205,47 +194,100 @@ function Reviews() {
   // ================================
 
   const handleEdit = (review: Review) => {
-
     setEditingId(review.id);
     setError("");
+    setImageFile(null);
+    setCurrentImage(review.image);
 
     setFormData({
       UserName: review.name,
-      UserImagePath: review.image,
       Comment: review.review,
       Rating: review.rating,
     });
 
     setIsModalOpen(true);
+  };
 
+  // ================================
+  // HANDLE IMAGE FILE SELECTION
+  // ================================
+
+  const handleImageChange = (
+    e: ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0] ?? null;
+
+    if (file && !file.type.startsWith("image/")) {
+      setError("Please select a valid image file.");
+      e.target.value = "";
+      return;
+    }
+
+    setError("");
+    setImageFile(file);
+  };
+
+  // ================================
+  // CLOSE MODAL
+  // ================================
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setEditingId(null);
+    setImageFile(null);
+    setCurrentImage("");
+    setError("");
+
+    setFormData({
+      UserName: "",
+      Comment: "",
+      Rating: 5,
+    });
   };
 
   // ================================
   // ADD / UPDATE REVIEW
+  // S3 IMAGE UPLOAD USING FORMDATA
   // ================================
 
   const handleSave = async (
-    e: React.FormEvent<HTMLFormElement>
+    e: FormEvent<HTMLFormElement>
   ) => {
-
     e.preventDefault();
 
-    setLoading(true);
-    setError("");
+    if (!isAdmin) return;
+
+    if (editingId === null && !imageFile) {
+      setError("Please select a customer image.");
+      return;
+    }
+
+    if (!formData.UserName.trim() || !formData.Comment.trim()) {
+      setError("Please enter customer name and comment.");
+      return;
+    }
 
     try {
+      setLoading(true);
+      setError("");
 
       const token = localStorage.getItem("token");
 
-      const payload = {
-        Id: editingId ?? 0,
-        UserName: formData.UserName.trim(),
-        UserImagePath: formData.UserImagePath.trim(),
-        Comment: formData.Comment.trim(),
-        Rating: Number(formData.Rating),
-      };
-
       const isEditing = editingId !== null;
+
+      const payload = new FormData();
+
+      payload.append("UserName", formData.UserName.trim());
+      payload.append("Comment", formData.Comment.trim());
+      payload.append("Rating", String(formData.Rating));
+
+      // Upload selected image.
+      // If editing without a new image, the backend retains
+      // the existing S3 image URL.
+
+      if (imageFile) {
+        payload.append("Image", imageFile);
+      }
 
       const response = await fetch(
         isEditing
@@ -253,35 +295,27 @@ function Reviews() {
           : API_URL,
         {
           method: isEditing ? "PUT" : "POST",
-
           headers: {
-            "Content-Type": "application/json",
             ...(token
               ? { Authorization: `Bearer ${token}` }
               : {}),
           },
-
-          body: JSON.stringify(payload),
+          body: payload,
         }
       );
 
       if (!response.ok) {
-
         const message = await response.text();
 
         throw new Error(
           message || "Unable to save review."
         );
-
       }
 
-      setIsModalOpen(false);
-      setEditingId(null);
+      closeModal();
 
       await fetchReviews();
-
     } catch (err) {
-
       console.error("Review Save Error:", err);
 
       setError(
@@ -289,13 +323,9 @@ function Reviews() {
           ? err.message
           : "Something went wrong."
       );
-
     } finally {
-
       setLoading(false);
-
     }
-
   };
 
   // ================================
@@ -303,6 +333,7 @@ function Reviews() {
   // ================================
 
   const handleDelete = async (id: number) => {
+    if (!isAdmin) return;
 
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this review?"
@@ -311,14 +342,12 @@ function Reviews() {
     if (!confirmDelete) return;
 
     try {
-
       const token = localStorage.getItem("token");
 
       const response = await fetch(
         `${API_URL}/${id}`,
         {
           method: "DELETE",
-
           headers: {
             ...(token
               ? { Authorization: `Bearer ${token}` }
@@ -328,19 +357,15 @@ function Reviews() {
       );
 
       if (!response.ok) {
-
         const message = await response.text();
 
         throw new Error(
           message || "Unable to delete review."
         );
-
       }
 
       await fetchReviews();
-
     } catch (err) {
-
       console.error("Review Delete Error:", err);
 
       alert(
@@ -348,17 +373,24 @@ function Reviews() {
           ? err.message
           : "Unable to delete review."
       );
-
     }
-
   };
+
+  // ================================
+  // IMAGE PREVIEW
+  // ================================
+
+  const previewImage = imageFile
+    ? URL.createObjectURL(imageFile)
+    : currentImage
+      ? getReviewImage(currentImage)
+      : "";
 
   // ================================
   // JSX
   // ================================
 
   return (
-
     <section className="reviews-section" id="review">
 
       {/* SECTION HEADING */}
@@ -376,7 +408,6 @@ function Reviews() {
         {/* ADMIN ADD ICON */}
 
         {isAdmin && (
-
           <button
             type="button"
             className="review-admin-add"
@@ -385,7 +416,6 @@ function Reviews() {
           >
             <Plus size={22} />
           </button>
-
         )}
 
       </div>
@@ -401,55 +431,38 @@ function Reviews() {
       {/* REVIEW SLIDER */}
 
       <Swiper
-
         className="reviews-slider"
-
         modules={[Pagination, Autoplay]}
-
         slidesPerView={2}
-
         slidesPerGroup={1}
-
         spaceBetween={20}
-
         loop={reviews.length > 1}
-
         speed={800}
-
         grabCursor={true}
-
         watchOverflow={true}
-
         autoplay={{
           delay: 3000,
           disableOnInteraction: false,
           pauseOnMouseEnter: true,
         }}
-
         pagination={{
           clickable: true,
         }}
-
         breakpoints={{
-
           0: {
             slidesPerView: 1,
             slidesPerGroup: 1,
             spaceBetween: 15,
           },
-
           650: {
             slidesPerView: 2,
             slidesPerGroup: 1,
             spaceBetween: 20,
           },
-
         }}
-
       >
 
         {reviews.map((review) => (
-
           <SwiperSlide key={review.id}>
 
             <div className="review-card">
@@ -457,13 +470,11 @@ function Reviews() {
               {/* QUOTE ICONS */}
 
               <Quote className="review-quote-left" />
-
               <Quote className="review-quote-right" />
 
               {/* ADMIN EDIT AND DELETE ICONS */}
 
               {isAdmin && (
-
                 <div className="review-admin-actions">
 
                   <button
@@ -485,14 +496,13 @@ function Reviews() {
                   </button>
 
                 </div>
-
               )}
 
               {/* REVIEW CONTENT */}
 
               <div className="review-content">
 
-                {/* CUSTOMER IMAGE */}
+                {/* CUSTOMER IMAGE - S3 */}
 
                 <img
                   src={getReviewImage(review.image)}
@@ -508,7 +518,6 @@ function Reviews() {
                 <div className="review-stars">
 
                   {[1, 2, 3, 4, 5].map((star) => (
-
                     <Star
                       key={star}
                       size={15}
@@ -519,7 +528,6 @@ function Reviews() {
                           : "none"
                       }
                     />
-
                   ))}
 
                 </div>
@@ -547,7 +555,6 @@ function Reviews() {
             </div>
 
           </SwiperSlide>
-
         ))}
 
       </Swiper>
@@ -555,10 +562,9 @@ function Reviews() {
       {/* ADD / EDIT REVIEW MODAL */}
 
       {isAdmin && isModalOpen && (
-
         <div
           className="review-modal-overlay"
-          onClick={() => setIsModalOpen(false)}
+          onClick={closeModal}
         >
 
           <div
@@ -579,7 +585,7 @@ function Reviews() {
               <button
                 type="button"
                 className="review-modal-close"
-                onClick={() => setIsModalOpen(false)}
+                onClick={closeModal}
               >
                 <X size={22} />
               </button>
@@ -611,42 +617,43 @@ function Reviews() {
 
               </div>
 
-              {/* CUSTOMER IMAGE FILENAME */}
+              {/* CUSTOMER IMAGE S3 UPLOAD */}
 
               <div className="review-form-group">
 
-                <label>Customer Image Filename</label>
+                <label>Customer Image</label>
 
                 <input
-                  type="text"
-                  value={formData.UserImagePath}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      UserImagePath: e.target.value,
-                    })
-                  }
-                  placeholder="Example: sarah.jpg"
-                  required
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  required={editingId === null}
                 />
 
-                <small>
-                  Enter only the filename from your src/assets folder.
-                </small>
+                {imageFile && (
+                  <small>
+                    Selected image: {imageFile.name}
+                  </small>
+                )}
+
+                {editingId !== null && !imageFile && (
+                  <small>
+                    Current S3 image will be retained unless
+                    you select a replacement.
+                  </small>
+                )}
 
                 {/* IMAGE PREVIEW */}
 
-                {formData.UserImagePath && (
-
+                {previewImage && (
                   <img
-                    src={getReviewImage(formData.UserImagePath)}
+                    src={previewImage}
                     alt="Customer preview"
                     className="review-image-preview"
                     onError={(e) => {
                       e.currentTarget.src = "/placeholder.png";
                     }}
                   />
-
                 )}
 
               </div>
@@ -687,15 +694,11 @@ function Reviews() {
                     })
                   }
                 >
-
                   {[1, 2, 3, 4, 5].map((rating) => (
-
                     <option key={rating} value={rating}>
                       {rating} Star{rating > 1 ? "s" : ""}
                     </option>
-
                   ))}
-
                 </select>
 
               </div>
@@ -703,11 +706,9 @@ function Reviews() {
               {/* ERROR */}
 
               {error && (
-
                 <p className="review-form-error">
                   {error}
                 </p>
-
               )}
 
               {/* BUTTONS */}
@@ -717,7 +718,7 @@ function Reviews() {
                 <button
                   type="button"
                   className="review-cancel-btn"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={closeModal}
                 >
                   Cancel
                 </button>
@@ -727,13 +728,11 @@ function Reviews() {
                   className="review-save-btn"
                   disabled={loading}
                 >
-
                   {loading
                     ? "Saving..."
                     : editingId !== null
-                    ? "Update Review"
-                    : "Add Review"}
-
+                      ? "Update Review"
+                      : "Add Review"}
                 </button>
 
               </div>
@@ -743,13 +742,10 @@ function Reviews() {
           </div>
 
         </div>
-
       )}
 
     </section>
-
   );
-
 }
 
 export default Reviews;
