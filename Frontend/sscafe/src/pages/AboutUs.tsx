@@ -30,83 +30,23 @@ interface AboutFeature {
 
 type FormType = "about" | "feature" | null;
 
-// =====================================
-// API URLS
-// =====================================
-
-// const ABOUT_API = "https://localhost:5000/gatewaymenu/About";
-// const ABOUT_FEATURE_API =
-//   "https://localhost:5000/gatewaymenu/AboutFeature";
-
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   "https://sscafe-api-gateway.onrender.com";
 
 const ABOUT_API = `${API_BASE_URL}/gatewaymenu/About`;
-
-const ABOUT_FEATURE_API =
-  `${API_BASE_URL}/gatewaymenu/AboutFeature`;
+const ABOUT_FEATURE_API = `${API_BASE_URL}/gatewaymenu/AboutFeature`;
 
 const defaultAboutForm = {
-  imagePath: "",
   title: "",
   description: "",
 };
 
 const defaultFeatureForm = {
   aboutId: 0,
-  imagePath: "",
   title: "",
   description: "",
 };
-
-// =====================================
-// GLOBAL ASSETS IMAGE LOADER
-// Used as fallback for old local images.
-// S3 URLs are returned directly.
-// =====================================
-
-const assetImages = import.meta.glob<string>(
-  "/src/assets/**/*",
-  {
-    eager: true,
-    query: "?url",
-    import: "default",
-  }
-);
-
-function getImageUrl(fileName?: string) {
-  if (!fileName) return "";
-
-  if (
-    fileName.startsWith("http://") ||
-    fileName.startsWith("https://")
-  ) {
-    return fileName;
-  }
-
-  const imageName = fileName
-    .replace(/\\/g, "/")
-    .split("/")
-    .pop()
-    ?.toLowerCase();
-
-  const matchedImage = Object.entries(assetImages).find(
-    ([path]) =>
-      path.split("/").pop()?.toLowerCase() === imageName
-  );
-
-  if (!matchedImage) {
-    console.error(`Image not found in src/assets: ${fileName}`);
-    return "";
-  }
-
-  return matchedImage[1];
-}
-
-// =====================================
-// API RESPONSE HELPERS
-// =====================================
 
 async function readResponse(response: Response) {
   const text = await response.text();
@@ -134,41 +74,38 @@ function getArray(data: unknown): any[] {
   return [];
 }
 
-// =====================================
-// ABOUT US COMPONENT
-// =====================================
-
 function AboutUs() {
   const [about, setAbout] = useState<About | null>(null);
   const [features, setFeatures] = useState<AboutFeature[]>([]);
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   const [formType, setFormType] = useState<FormType>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [saving, setSaving] = useState(false);
 
   const [aboutForm, setAboutForm] = useState(defaultAboutForm);
   const [featureForm, setFeatureForm] = useState(defaultFeatureForm);
 
-  // Selected S3 upload files
   const [aboutImageFile, setAboutImageFile] = useState<File | null>(null);
   const [featureImageFile, setFeatureImageFile] = useState<File | null>(null);
 
   const [error, setError] = useState("");
 
-  // =====================================
-  // ADMIN LOGIN CHECK
-  // =====================================
+  const getHeaders = (isJson = true) => {
+    const token = localStorage.getItem("token");
+
+    return {
+      ...(isJson ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  };
 
   useEffect(() => {
     const checkAdmin = () => {
       const role = localStorage.getItem("role")?.toLowerCase();
-
-      setIsAdmin(
-        role === "admin" || role === "super_admin"
-      );
+      setIsAdmin(role === "admin" || role === "super_admin");
     };
 
     checkAdmin();
@@ -182,24 +119,7 @@ function AboutUs() {
     };
   }, []);
 
-  // =====================================
-  // API HEADERS
-  // =====================================
-
-  const getHeaders = (isJson = true) => {
-    const token = localStorage.getItem("token");
-
-    return {
-      ...(isJson ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    };
-  };
-
-  // =====================================
-  // FETCH ABOUT
-  // =====================================
-
-  const fetchAbout = async () => {
+  const fetchAbout = async (): Promise<About | null> => {
     const response = await fetch(ABOUT_API, {
       method: "GET",
       headers: getHeaders(),
@@ -212,17 +132,12 @@ function AboutUs() {
     const data = await readResponse(response);
     const aboutList = getArray(data);
 
-    const currentAbout =
-      aboutList.length > 0 ? aboutList[0] : null;
+    const currentAbout = aboutList.length > 0 ? aboutList[0] : null;
 
     setAbout(currentAbout);
 
     return currentAbout as About | null;
   };
-
-  // =====================================
-  // FETCH ABOUT FEATURES
-  // =====================================
 
   const fetchFeatures = async (aboutId?: number) => {
     const response = await fetch(ABOUT_FEATURE_API, {
@@ -247,10 +162,6 @@ function AboutUs() {
 
     setFeatures(filteredFeatures);
   };
-
-  // =====================================
-  // LOAD ALL DATA
-  // =====================================
 
   const loadData = async () => {
     setLoading(true);
@@ -278,12 +189,8 @@ function AboutUs() {
   };
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, []);
-
-  // =====================================
-  // OPEN ABOUT FORM
-  // =====================================
 
   const openAboutForm = (item?: About) => {
     setError("");
@@ -294,17 +201,12 @@ function AboutUs() {
     setAboutForm(
       item
         ? {
-            imagePath: item.imagePath ?? "",
             title: item.title ?? "",
             description: item.description ?? "",
           }
         : defaultAboutForm
     );
   };
-
-  // =====================================
-  // OPEN FEATURE FORM
-  // =====================================
 
   const openFeatureForm = (item?: AboutFeature) => {
     if (!about?.id) {
@@ -321,7 +223,6 @@ function AboutUs() {
       item
         ? {
             aboutId: item.aboutId,
-            imagePath: item.imagePath ?? "",
             title: item.title ?? "",
             description: item.description ?? "",
           }
@@ -331,10 +232,6 @@ function AboutUs() {
           }
     );
   };
-
-  // =====================================
-  // CLOSE FORM
-  // =====================================
 
   const closeForm = () => {
     setFormType(null);
@@ -346,11 +243,6 @@ function AboutUs() {
     setError("");
   };
 
-  // =====================================
-  // ADD / UPDATE ABOUT AND FEATURES
-  // S3 IMAGE UPLOAD USING FORMDATA
-  // =====================================
-
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -361,10 +253,7 @@ function AboutUs() {
 
     try {
       const isAbout = formType === "about";
-
-      const apiUrl = isAbout
-        ? ABOUT_API
-        : ABOUT_FEATURE_API;
+      const apiUrl = isAbout ? ABOUT_API : ABOUT_FEATURE_API;
 
       const url = editingId
         ? `${apiUrl}/${editingId}`
@@ -421,10 +310,6 @@ function AboutUs() {
     }
   };
 
-  // =====================================
-  // DELETE ABOUT
-  // =====================================
-
   const deleteAbout = async () => {
     if (!about) return;
 
@@ -435,13 +320,10 @@ function AboutUs() {
     if (!confirmed) return;
 
     try {
-      const response = await fetch(
-        `${ABOUT_API}/${about.id}`,
-        {
-          method: "DELETE",
-          headers: getHeaders(),
-        }
-      );
+      const response = await fetch(`${ABOUT_API}/${about.id}`, {
+        method: "DELETE",
+        headers: getHeaders(),
+      });
 
       if (!response.ok) {
         throw new Error("Unable to delete About information.");
@@ -459,10 +341,6 @@ function AboutUs() {
     }
   };
 
-  // =====================================
-  // DELETE FEATURE
-  // =====================================
-
   const deleteFeature = async (id: number) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this feature?"
@@ -471,13 +349,10 @@ function AboutUs() {
     if (!confirmed) return;
 
     try {
-      const response = await fetch(
-        `${ABOUT_FEATURE_API}/${id}`,
-        {
-          method: "DELETE",
-          headers: getHeaders(),
-        }
-      );
+      const response = await fetch(`${ABOUT_FEATURE_API}/${id}`, {
+        method: "DELETE",
+        headers: getHeaders(),
+      });
 
       if (!response.ok) {
         throw new Error("Unable to delete feature.");
@@ -495,33 +370,19 @@ function AboutUs() {
     }
   };
 
-  // =====================================
-  // ORIGINAL FEATURE ICONS
-  // =====================================
-
   const getFeatureIcon = (title: string) => {
     const value = title.toLowerCase();
 
-    if (
-      value.includes("branch") ||
-      value.includes("location")
-    ) {
+    if (value.includes("branch") || value.includes("location")) {
       return <MapPin size={32} />;
     }
 
-    if (
-      value.includes("deliver") ||
-      value.includes("truck")
-    ) {
+    if (value.includes("deliver") || value.includes("truck")) {
       return <Truck size={32} />;
     }
 
     return <Coffee size={32} />;
   };
-
-  // =====================================
-  // LOADING
-  // =====================================
 
   if (loading) {
     return (
@@ -531,24 +392,15 @@ function AboutUs() {
     );
   }
 
-  // =====================================
-  // UI
-  // =====================================
-
   return (
     <section className="about-section" id="about">
-
-      {/* Section Heading - Same as Menu Heading */}
       <div className="about-heading">
         <span>ABOUT US</span>
         <h2>WHY CHOOSE US</h2>
       </div>
 
-      {error && (
-        <p className="about-error">{error}</p>
-      )}
+      {error && <p className="about-error">{error}</p>}
 
-      {/* Main About Admin Controls */}
       {isAdmin && (
         <div className="about-admin-actions">
           {about ? (
@@ -584,42 +436,31 @@ function AboutUs() {
         </div>
       )}
 
-      {/* Main About Container */}
       {about ? (
         <div className="about-container">
-
-          {/* Left Side Image - S3 URL */}
           <div className="about-image">
             <img
-              src={getImageUrl(about.imagePath)}
+              src={about.imagePath}
               alt={about.title || "Freshly prepared coffee"}
             />
           </div>
 
-          {/* Right Side Content */}
           <div className="about-content">
-
             <h3>{about.title}</h3>
-
             <p>{about.description}</p>
 
             <a href="#menu" className="about-btn">
               Read More
             </a>
 
-            {/* Three Feature Boxes */}
             <div className="about-features">
-
               {features.map((feature) => (
                 <div
                   className="about-feature-card"
                   key={feature.id}
                 >
-
-                  {/* Feature Admin Controls */}
                   {isAdmin && (
                     <div className="about-feature-actions">
-
                       <button
                         type="button"
                         className="about-admin-icon edit"
@@ -637,36 +478,18 @@ function AboutUs() {
                       >
                         <Trash2 size={14} />
                       </button>
-
                     </div>
                   )}
 
-                  {/* Feature S3 Image */}
                   <div className="about-feature-icon">
-                    {feature.imagePath ? (
-                      <img
-                        src={getImageUrl(feature.imagePath)}
-                        alt={feature.title}
-                        style={{
-                          width: "48px",
-                          height: "48px",
-                          objectFit: "cover",
-                          borderRadius: "50%",
-                        }}
-                      />
-                    ) : (
-                      getFeatureIcon(feature.title)
-                    )}
+                    {getFeatureIcon(feature.title)}
                   </div>
 
                   <h4>{feature.title}</h4>
-
                   <p>{feature.description}</p>
-
                 </div>
               ))}
 
-              {/* Add Feature Button */}
               {isAdmin && (
                 <button
                   type="button"
@@ -677,11 +500,8 @@ function AboutUs() {
                   Add Feature
                 </button>
               )}
-
             </div>
-
           </div>
-
         </div>
       ) : (
         isAdmin && (
@@ -700,10 +520,6 @@ function AboutUs() {
         )
       )}
 
-      {/* =====================================
-          ADD / EDIT POPUP
-      ===================================== */}
-
       {formType && (
         <div
           className="about-admin-overlay"
@@ -713,7 +529,6 @@ function AboutUs() {
             className="about-admin-modal"
             onClick={(event) => event.stopPropagation()}
           >
-
             <div className="about-admin-modal-header">
               <h3>
                 {editingId ? "Edit" : "Add"}{" "}
@@ -731,64 +546,46 @@ function AboutUs() {
             </div>
 
             <form onSubmit={handleSubmit}>
-
-              {/* Both About and AboutFeature use S3 file uploads. */}
               <label className="about-admin-label">
                 Select {formType === "about" ? "About" : "Feature"} Image
               </label>
 
-              {formType === "about" ? (
-                <>
-                  <input
-                    className="about-admin-input"
-                    type="file"
-                    accept="image/*"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0] ?? null;
-                      setAboutImageFile(file);
-                    }}
-                    required={!editingId}
-                  />
+              <input
+                className="about-admin-input"
+                type="file"
+                accept="image/*"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
 
-                  {aboutImageFile && (
-                    <p>
-                      Selected image: {aboutImageFile.name}
-                    </p>
-                  )}
+                  if (formType === "about") {
+                    setAboutImageFile(file);
+                  } else {
+                    setFeatureImageFile(file);
+                  }
+                }}
+                required={
+                  !editingId ||
+                  (formType === "about"
+                    ? !about?.imagePath
+                    : !features.find((item) => item.id === editingId)?.imagePath)
+                }
+              />
 
-                  {editingId && aboutForm.imagePath && (
-                    <p>
-                      Current image is stored in S3. Select a new
-                      image only if you want to replace it.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <>
-                  <input
-                    className="about-admin-input"
-                    type="file"
-                    accept="image/*"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0] ?? null;
-                      setFeatureImageFile(file);
-                    }}
-                    required={!editingId}
-                  />
+              {(formType === "about"
+                ? aboutImageFile
+                : featureImageFile) && (
+                <p className="about-selected-file">
+                  Selected image:{" "}
+                  {formType === "about"
+                    ? aboutImageFile?.name
+                    : featureImageFile?.name}
+                </p>
+              )}
 
-                  {featureImageFile && (
-                    <p>
-                      Selected image: {featureImageFile.name}
-                    </p>
-                  )}
-
-                  {editingId && featureForm.imagePath && (
-                    <p>
-                      Current image is stored in S3. Select a new
-                      image only if you want to replace it.
-                    </p>
-                  )}
-                </>
+              {editingId && (
+                <p className="about-current-image">
+                  Leave the image field empty to keep the existing image.
+                </p>
               )}
 
               <label className="about-admin-label">
@@ -858,20 +655,16 @@ function AboutUs() {
                 disabled={saving}
               >
                 <Save size={17} />
-
                 {saving
                   ? "Saving..."
                   : editingId
                     ? "Update"
                     : "Save"}
               </button>
-
             </form>
-
           </div>
         </div>
       )}
-
     </section>
   );
 }

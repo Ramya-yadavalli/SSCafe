@@ -1,6 +1,220 @@
 
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
 /* =====================================
-   ABOUT ADMIN ADD / EDIT / DELETE ICONS
+   MAIN ABOUT SECTION
+===================================== */
+
+.about-section {
+  width: 100%;
+  padding: 60px 9%;
+  background: #ffffff;
+  font-family: 'Poppins', sans-serif;
+  box-sizing: border-box;
+}
+
+.about-section *,
+.about-section *::before,
+.about-section *::after {
+  box-sizing: border-box;
+}
+
+/* =====================================
+   SECTION HEADING
+===================================== */
+
+.about-heading {
+  position: relative;
+  width: 100%;
+  height: 90px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 40px;
+  text-align: center;
+}
+
+.about-heading span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: block;
+  color: transparent;
+  -webkit-text-stroke: 1px #c7c7c7;
+  font-size: 68px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  margin: 0;
+  z-index: 1;
+}
+
+.about-heading h2 {
+  position: relative;
+  z-index: 2;
+  color: #443;
+  font-size: 23px;
+  font-weight: 700;
+  text-transform: capitalize;
+  margin: 0;
+  padding: 0;
+}
+
+/* =====================================
+   ABOUT CONTAINER
+===================================== */
+
+.about-container {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 45px;
+}
+
+/* =====================================
+   ABOUT IMAGE
+===================================== */
+
+.about-image {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.about-image img {
+  width: 100%;
+  max-width: 450px;
+  height: auto;
+  object-fit: cover;
+  animation: aboutImage 4s linear infinite;
+  border-radius: var(--border-radius, 95% 4% 97% 5% / 4% 94% 3% 95%);
+}
+
+/* =====================================
+   ABOUT CONTENT
+===================================== */
+
+.about-content {
+  width: 100%;
+}
+
+.about-content h3 {
+  color: #443;
+  font-size: 27px;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+.about-content p {
+  color: #777168;
+  font-size: 15px;
+  line-height: 1.8;
+  margin-bottom: 15px;
+}
+
+/* =====================================
+   ABOUT BUTTON
+===================================== */
+
+.about-btn {
+  display: inline-block;
+  margin-top: 15px;
+  padding: 12px 28px;
+  background: #443;
+  color: #ffffff;
+  border: 1px solid #443;
+  border-radius: 5px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.about-btn:hover {
+  background: transparent;
+  color: #443;
+}
+
+/* =====================================
+   ABOUT FEATURES
+===================================== */
+
+.about-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 35px;
+}
+
+.about-feature-card {
+  position: relative;
+  padding: 22px 15px;
+  background: #f8f7f4;
+  border: 1px solid #e9e7e1;
+  border-radius: 8px;
+  text-align: center;
+  transition: 0.3s ease;
+}
+
+.about-feature-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.08);
+}
+
+.about-feature-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.about-feature-icon svg {
+  width: 32px;
+  height: 32px;
+  color: #c7a17a;
+}
+
+.about-feature-card h4 {
+  color: #443;
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.about-feature-card p {
+  color: #777168;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* =====================================
+   ABOUT IMAGE ANIMATION
+===================================== */
+
+@keyframes aboutImage {
+  0% {
+    border-radius: var(--border-radius, 95% 4% 97% 5% / 4% 94% 3% 95%);
+    transform: scale(0.9);
+  }
+
+  50% {
+    border-radius: var(--border-radius-hover, 4% 95% 6% 95% / 95% 4% 92% 5%);
+    transform: scale(0.8);
+  }
+
+  100% {
+    border-radius: var(--border-radius, 95% 4% 97% 5% / 4% 94% 3% 95%);
+    transform: scale(0.9);
+  }
+}
+
+/* =====================================
+   ABOUT ADMIN ACTIONS
 ===================================== */
 
 .about-admin-actions {
@@ -17,13 +231,17 @@
   align-items: center;
   width: 35px;
   height: 35px;
-  padding: 0;
   border: none;
   border-radius: 5px;
   background: #443;
-  color: #fff;
+  color: #ffffff;
   cursor: pointer;
   transition: 0.3s ease;
+}
+
+.about-admin-icon:hover {
+  background: #c7a17a;
+  transform: translateY(-2px);
 }
 
 .about-admin-icon.add {
@@ -38,23 +256,14 @@
   background: #dc3545;
 }
 
-.about-admin-icon:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.1);
-}
-
 .about-admin-icon svg {
   width: 17px;
   height: 17px;
 }
 
 /* =====================================
-   FEATURE EDIT / DELETE ICONS
+   FEATURE ADMIN ACTIONS
 ===================================== */
-
-.about-feature-card {
-  position: relative;
-}
 
 .about-feature-actions {
   position: absolute;
@@ -62,7 +271,7 @@
   right: 8px;
   display: flex;
   gap: 5px;
-  z-index: 5;
+  z-index: 2;
 }
 
 .about-feature-actions .about-admin-icon {
@@ -79,13 +288,13 @@
    ADD FEATURE BUTTON
 ===================================== */
 
+.about-add-feature,
 .about-add-feature-btn {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 48px;
   margin-top: 15px;
   padding: 12px;
   border: 1px dashed #c7a17a;
@@ -94,106 +303,100 @@
   color: #443;
   font-family: 'Poppins', sans-serif;
   font-size: 14px;
-  font-weight: 500;
   cursor: pointer;
   transition: 0.3s ease;
 }
 
+.about-add-feature:hover,
 .about-add-feature-btn:hover {
   background: #f8f7f4;
-  border-color: #443;
 }
 
+.about-add-feature svg,
 .about-add-feature-btn svg {
   width: 18px;
   height: 18px;
 }
 
 /* =====================================
-   EMPTY ABOUT SECTION
+   EMPTY / LOADING / ERROR STATES
 ===================================== */
 
-.about-empty {
+.about-empty,
+.about-loading,
+.about-error {
+  width: 100%;
+  padding: 25px 15px;
   text-align: center;
-  padding: 30px 15px;
+  font-family: 'Poppins', sans-serif;
+}
+
+.about-empty {
   color: #777168;
 }
 
-/* =====================================
-   ADMIN MODAL OVERLAY
-===================================== */
+.about-loading {
+  color: #443;
+}
 
-.about-admin-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(3px);
+.about-error {
+  color: #dc3545;
 }
 
 /* =====================================
    ADMIN MODAL
 ===================================== */
 
+.about-modal-overlay,
+.about-admin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.about-modal,
 .about-admin-modal {
   width: 100%;
   max-width: 500px;
   max-height: 90vh;
   overflow-y: auto;
-  padding: 28px;
-  background: #fff;
+  padding: 30px;
+  background: #ffffff;
   border-radius: 10px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
-  animation: aboutModalOpen 0.3s ease;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
 }
-
-@keyframes aboutModalOpen {
-  from {
-    opacity: 0;
-    transform: translateY(-15px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* =====================================
-   ADMIN MODAL HEADER
-===================================== */
 
 .about-admin-modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 15px;
-  margin-bottom: 22px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #e9e7e1;
+  margin-bottom: 20px;
 }
 
-.about-admin-modal-header h3 {
-  margin: 0;
+.about-admin-modal-header h3,
+.about-modal h3 {
   color: #443;
-  font-family: 'Poppins', sans-serif;
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 600;
+  margin: 0;
 }
 
 .about-admin-close {
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 34px;
-  height: 34px;
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
   border: none;
   border-radius: 5px;
-  background: #f3f1ed;
+  background: #eeeeee;
   color: #443;
   cursor: pointer;
   transition: 0.3s ease;
@@ -201,60 +404,59 @@
 
 .about-admin-close:hover {
   background: #dc3545;
-  color: #fff;
+  color: #ffffff;
 }
-
-/* =====================================
-   ADMIN FORM LABELS
-===================================== */
 
 .about-admin-label {
   display: block;
   margin: 15px 0 7px;
   color: #443;
-  font-family: 'Poppins', sans-serif;
   font-size: 14px;
   font-weight: 500;
 }
 
-/* =====================================
-   ADMIN FORM INPUTS
-===================================== */
-
-.about-admin-input {
+.about-admin-input,
+.about-modal input,
+.about-modal textarea,
+.about-modal select {
   display: block;
   width: 100%;
-  min-height: 43px;
-  margin-bottom: 12px;
-  padding: 11px 13px;
+  margin-bottom: 15px;
+  padding: 12px;
   border: 1px solid #ddd;
   border-radius: 5px;
   outline: none;
-  background: #fff;
   color: #443;
   font-family: 'Poppins', sans-serif;
   font-size: 14px;
-  transition: 0.3s ease;
 }
 
-.about-admin-input:focus {
+.about-admin-input:focus,
+.about-modal input:focus,
+.about-modal textarea:focus,
+.about-modal select:focus {
   border-color: #c7a17a;
-  box-shadow: 0 0 0 2px rgba(199, 161, 122, 0.15);
 }
 
 .about-admin-input[type="file"] {
-  padding: 9px;
+  padding: 10px;
+  background: #faf9f6;
   cursor: pointer;
 }
 
-.about-admin-textarea {
+.about-admin-textarea,
+.about-modal textarea {
   min-height: 110px;
   resize: vertical;
 }
 
-/* =====================================
-   ADMIN SAVE BUTTON
-===================================== */
+.about-selected-file,
+.about-current-image {
+  color: #777168;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
 
 .about-admin-save {
   display: flex;
@@ -263,11 +465,11 @@
   gap: 8px;
   width: 100%;
   margin-top: 20px;
-  padding: 12px 20px;
+  padding: 12px;
   border: 1px solid #443;
   border-radius: 5px;
   background: #443;
-  color: #fff;
+  color: #ffffff;
   font-family: 'Poppins', sans-serif;
   font-size: 14px;
   font-weight: 500;
@@ -285,41 +487,166 @@
   cursor: not-allowed;
 }
 
-/* =====================================
-   ADMIN ERROR MESSAGE
-===================================== */
+.about-modal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
 
-.about-error {
-  color: #dc3545;
-  text-align: center;
+.about-modal-buttons button {
+  padding: 10px 22px;
+  border: none;
+  border-radius: 5px;
+  font-family: 'Poppins', sans-serif;
   font-size: 14px;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.about-modal-save {
+  background: #443;
+  color: #ffffff;
+}
+
+.about-modal-save:hover {
+  background: #c7a17a;
+}
+
+.about-modal-cancel {
+  background: #eeeeee;
+  color: #443;
+}
+
+.about-modal-cancel:hover {
+  background: #dddddd;
 }
 
 /* =====================================
-   RESPONSIVE ADMIN MODAL
+   RESPONSIVE - 900px
+===================================== */
+
+@media (max-width: 900px) {
+  .about-section {
+    padding: 50px 5%;
+  }
+
+  .about-container {
+    gap: 30px;
+  }
+
+  .about-content h3 {
+    font-size: 24px;
+  }
+
+  .about-features {
+    gap: 12px;
+  }
+
+  .about-feature-card {
+    padding: 18px 10px;
+  }
+}
+
+/* =====================================
+   RESPONSIVE - 600px
 ===================================== */
 
 @media (max-width: 600px) {
+  .about-section {
+    padding: 40px 5%;
+  }
+
+  .about-heading {
+    height: 75px;
+    margin-bottom: 25px;
+  }
+
+  .about-heading span {
+    font-size: 43px;
+    letter-spacing: 1px;
+  }
+
+  .about-heading h2 {
+    font-size: 17px;
+  }
+
+  .about-container {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+
+  .about-image img {
+    max-width: 350px;
+  }
+
+  .about-content {
+    text-align: center;
+  }
+
+  .about-content h3 {
+    font-size: 22px;
+  }
+
+  .about-content p {
+    font-size: 14px;
+  }
+
+  .about-features {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .about-feature-card {
+    padding: 20px 15px;
+  }
+
   .about-admin-actions {
     justify-content: center;
   }
 
+  .about-modal,
   .about-admin-modal {
     padding: 22px;
   }
-
-  .about-admin-modal-header h3 {
-    font-size: 19px;
-  }
 }
 
+/* =====================================
+   RESPONSIVE - 380px
+===================================== */
+
 @media (max-width: 380px) {
-  .about-admin-modal {
-    padding: 17px;
+  .about-section {
+    padding: 35px 4%;
   }
 
-  .about-admin-modal-header h3 {
-    font-size: 17px;
+  .about-heading span {
+    font-size: 35px;
+  }
+
+  .about-heading h2 {
+    font-size: 15px;
+  }
+
+  .about-content h3 {
+    font-size: 20px;
+  }
+
+  .about-feature-card h4 {
+    font-size: 15px;
+  }
+
+  .about-modal,
+  .about-admin-modal {
+    padding: 18px;
+  }
+
+  .about-modal-buttons {
+    flex-direction: column;
+  }
+
+  .about-modal-buttons button {
+    width: 100%;
   }
 }
 
@@ -328,14 +655,15 @@
 ===================================== */
 
 @media (prefers-reduced-motion: reduce) {
-  .about-admin-icon,
-  .about-admin-close,
-  .about-admin-save,
-  .about-add-feature-btn {
-    transition: none;
+  .about-image img {
+    animation: none;
   }
 
-  .about-admin-modal {
-    animation: none;
+  .about-feature-card,
+  .about-btn,
+  .about-admin-icon,
+  .about-add-feature,
+  .about-add-feature-btn {
+    transition: none;
   }
 }
