@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-
+using Microsoft.AspNetCore.Http;
 namespace SSCafe.MenuManagement.Application.DTOs
 {
     public class MenuDto
@@ -12,5 +12,6 @@ namespace SSCafe.MenuManagement.Application.DTOs
         public string Description { get; set; }
         public decimal Price { get; set; }
         public string ImagePath { get; set; }
+        public IFormFile? Image { get; set; }
     }
 }

@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using SSCafe.MenuManagement.Application.DTOs;
+using SSCafe.MenuManagement.Application.Interfaces;
 using SSCafe.MenuManagement.Application.Services;
 
 namespace SSCafe.MenuManagement.Controllers
@@ -9,10 +11,14 @@ namespace SSCafe.MenuManagement.Controllers
     public class ReviewController : ControllerBase
     {
         private readonly ReviewService _reviewService;
+        private readonly IFileStorageService _fileStorageService;
 
-        public ReviewController(ReviewService reviewService)
+        public ReviewController(
+            ReviewService reviewService,
+            IFileStorageService fileStorageService)
         {
             _reviewService = reviewService;
+            _fileStorageService = fileStorageService;
         }
 
         [HttpGet]
@@ -35,46 +41,118 @@ namespace SSCafe.MenuManagement.Controllers
 
         [HttpPost]
         public async Task<IActionResult> AddReview(
-            [FromBody] ReviewDto reviewDto)
+            [FromForm] ReviewDto reviewDto)
         {
-            await _reviewService.AddReviewAsync(reviewDto);
+            if (reviewDto.Image != null && reviewDto.Image.Length > 0)
+            {
+                reviewDto.UserImagePath =
+                    await _fileStorageService.UploadFileAsync(
+                        reviewDto.Image,
+                        "reviews");
+            }
 
-            return Ok(new { message = "Review added successfully." });
+            try
+            {
+                await _reviewService.AddReviewAsync(reviewDto);
+
+                return Ok(new
+                {
+                    message = "Review added successfully.",
+                    imagePath = reviewDto.UserImagePath
+                });
+            }
+            catch
+            {
+                if (reviewDto.Image != null &&
+                    !string.IsNullOrEmpty(reviewDto.UserImagePath))
+                {
+                    await _fileStorageService.DeleteFileAsync(
+                        reviewDto.UserImagePath);
+                }
+
+                throw;
+            }
         }
 
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateReview(
             int id,
-            [FromBody] ReviewDto reviewDto)
+            [FromForm] ReviewDto reviewDto)
         {
             if (id != reviewDto.Id)
                 return BadRequest(new { message = "Review ID mismatch." });
+
+            var existingReview =
+                await _reviewService.GetReviewByIdAsync(id);
+
+            if (existingReview == null)
+                return NotFound(new { message = "Review not found." });
+
+            string? newImagePath = null;
+
+            if (reviewDto.Image != null && reviewDto.Image.Length > 0)
+            {
+                newImagePath =
+                    await _fileStorageService.UploadFileAsync(
+                        reviewDto.Image,
+                        "reviews");
+
+                reviewDto.UserImagePath = newImagePath;
+            }
+            else
+            {
+                reviewDto.UserImagePath = existingReview.UserImagePath;
+            }
 
             try
             {
                 await _reviewService.UpdateReviewAsync(reviewDto);
 
-                return Ok(new { message = "Review updated successfully." });
+                if (!string.IsNullOrEmpty(newImagePath) &&
+                    !string.IsNullOrEmpty(existingReview.UserImagePath))
+                {
+                    await _fileStorageService.DeleteFileAsync(
+                        existingReview.UserImagePath);
+                }
+
+                return Ok(new
+                {
+                    message = "Review updated successfully.",
+                    imagePath = reviewDto.UserImagePath
+                });
             }
-            catch (KeyNotFoundException)
+            catch
             {
-                return NotFound(new { message = "Review not found." });
+                if (!string.IsNullOrEmpty(newImagePath))
+                {
+                    await _fileStorageService.DeleteFileAsync(newImagePath);
+                }
+
+                throw;
             }
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteReview(int id)
         {
-            try
-            {
-                await _reviewService.DeleteReviewAsync(id);
+            var existingReview =
+                await _reviewService.GetReviewByIdAsync(id);
 
-                return Ok(new { message = "Review deleted successfully." });
-            }
-            catch (KeyNotFoundException)
-            {
+            if (existingReview == null)
                 return NotFound(new { message = "Review not found." });
+
+            await _reviewService.DeleteReviewAsync(id);
+
+            if (!string.IsNullOrEmpty(existingReview.UserImagePath))
+            {
+                await _fileStorageService.DeleteFileAsync(
+                    existingReview.UserImagePath);
             }
+
+            return Ok(new
+            {
+                message = "Review deleted successfully."
+            });
         }
     }
 }

@@ -1,6 +1,7 @@
 ﻿
 using Microsoft.AspNetCore.Mvc;
 using SSCafe.MenuManagement.Application.DTOs;
+using SSCafe.MenuManagement.Application.Interfaces;
 using SSCafe.MenuManagement.Application.Services;
 
 namespace SSCafe.MenuManagement.Controllers
@@ -10,17 +11,20 @@ namespace SSCafe.MenuManagement.Controllers
     public class MenuController : ControllerBase
     {
         private readonly MenuService _menuService;
+        private readonly IFileStorageService _fileStorageService;
 
-        public MenuController(MenuService menuService)
+        public MenuController(
+            MenuService menuService,
+            IFileStorageService fileStorageService)
         {
             _menuService = menuService;
+            _fileStorageService = fileStorageService;
         }
 
         [HttpGet]
         public async Task<IActionResult> GetAllMenus()
         {
             var menus = await _menuService.GetAllMenusAsync();
-
             return Ok(menus);
         }
 
@@ -30,69 +34,122 @@ namespace SSCafe.MenuManagement.Controllers
             var menu = await _menuService.GetMenuByIdAsync(id);
 
             if (menu == null)
-            {
-                return NotFound(new
-                {
-                    message = "Menu not found."
-                });
-            }
+                return NotFound(new { message = "Menu not found." });
 
             return Ok(menu);
         }
 
         [HttpPost]
         public async Task<IActionResult> AddMenu(
-            [FromBody] MenuDto menuDto)
+            [FromForm] MenuDto menuDto)
         {
-            await _menuService.AddMenuAsync(menuDto);
+            if (menuDto.Image == null || menuDto.Image.Length == 0)
+                return BadRequest(new { message = "Menu image is required." });
 
-            return Ok(new
+            menuDto.ImagePath =
+                await _fileStorageService.UploadFileAsync(
+                    menuDto.Image,
+                    "menu");
+
+            try
             {
-                message = "Menu added successfully."
-            });
+                await _menuService.AddMenuAsync(menuDto);
+
+                return Ok(new
+                {
+                    message = "Menu added successfully.",
+                    imagePath = menuDto.ImagePath
+                });
+            }
+            catch
+            {
+                await _fileStorageService.DeleteFileAsync(
+                    menuDto.ImagePath);
+
+                throw;
+            }
         }
 
-        [HttpPut]
+        [HttpPut("{id}")]
         public async Task<IActionResult> UpdateMenu(
-            [FromBody] MenuDto menuDto)
+            int id,
+            [FromForm] MenuDto menuDto)
         {
+            if (id != menuDto.Id)
+                return BadRequest(new { message = "Menu ID mismatch." });
+
+            var existingMenu =
+                await _menuService.GetMenuByIdAsync(id);
+
+            if (existingMenu == null)
+                return NotFound(new { message = "Menu not found." });
+
+            string? newImagePath = null;
+
+            if (menuDto.Image != null && menuDto.Image.Length > 0)
+            {
+                newImagePath =
+                    await _fileStorageService.UploadFileAsync(
+                        menuDto.Image,
+                        "menu");
+
+                menuDto.ImagePath = newImagePath;
+            }
+            else
+            {
+                menuDto.ImagePath = existingMenu.ImagePath;
+            }
+
             try
             {
                 await _menuService.UpdateMenuAsync(menuDto);
 
+                if (!string.IsNullOrEmpty(newImagePath) &&
+                    !string.IsNullOrEmpty(existingMenu.ImagePath))
+                {
+                    await _fileStorageService.DeleteFileAsync(
+                        existingMenu.ImagePath);
+                }
+
                 return Ok(new
                 {
-                    message = "Menu updated successfully."
+                    message = "Menu updated successfully.",
+                    imagePath = menuDto.ImagePath
                 });
             }
-            catch (KeyNotFoundException ex)
+            catch
             {
-                return NotFound(new
+                if (!string.IsNullOrEmpty(newImagePath))
                 {
-                    message = ex.Message
-                });
+                    await _fileStorageService.DeleteFileAsync(
+                        newImagePath);
+                }
+
+                throw;
             }
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteMenu(int id)
         {
-            try
-            {
-                await _menuService.DeleteMenuAsync(id);
+            var existingMenu =
+                await _menuService.GetMenuByIdAsync(id);
 
-                return Ok(new
-                {
-                    message = "Menu deleted successfully."
-                });
-            }
-            catch (KeyNotFoundException ex)
+            if (existingMenu == null)
+                return NotFound(new { message = "Menu not found." });
+
+            await _menuService.DeleteMenuAsync(id);
+
+            if (!string.IsNullOrEmpty(existingMenu.ImagePath))
             {
-                return NotFound(new
-                {
-                    message = ex.Message
-                });
+                await _fileStorageService.DeleteFileAsync(
+                    existingMenu.ImagePath);
             }
+
+            return Ok(new
+            {
+                message = "Menu deleted successfully."
+            });
         }
     }
 }

@@ -1,4 +1,6 @@
-﻿namespace SSCafe.MenuManagement.Application.DTOs
+﻿using Microsoft.AspNetCore.Http;
+
+namespace SSCafe.MenuManagement.Application.DTOs
 {
     public class AboutFeatureDto
     {
@@ -7,6 +9,7 @@
         public string ImagePath { get; set; }
         public string Title { get; set; }
         public string Description { get; set; }
+        public IFormFile? Image { get; set; }
 
     }
 }
