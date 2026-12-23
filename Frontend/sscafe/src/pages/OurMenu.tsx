@@ -302,13 +302,14 @@ const OurMenu: FC = () => {
 
       const payload = new FormData();
 
+// Send menu ID for updates
+      payload.append("Id", String(editingId ?? 0));
+
       payload.append("MenuTitle", formData.MenuTitle);
       payload.append("Description", formData.Description);
       payload.append("Price", formData.Price);
 
-      // Attach selected image.
-      // If editing without a new image, backend retains old S3 URL.
-
+      // Attach selected image
       if (imageFile) {
         payload.append("Image", imageFile);
       }
