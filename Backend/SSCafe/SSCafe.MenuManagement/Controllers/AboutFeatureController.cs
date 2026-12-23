@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SSCafe.MenuManagement.Application.DTOs;
 using SSCafe.MenuManagement.Application.Services;
 
@@ -10,63 +9,86 @@ namespace SSCafe.MenuManagement.Controllers
     public class AboutFeatureController : ControllerBase
     {
         private readonly AboutFeatureService _aboutFeatureService;
-        public AboutFeatureController(AboutFeatureService aboutFeatureService)
+
+        public AboutFeatureController(
+            AboutFeatureService aboutFeatureService)
         {
             _aboutFeatureService = aboutFeatureService;
         }
+
         [HttpGet]
-        public IActionResult GetAllAboutFeatures()
+        public async Task<IActionResult> GetAllAboutFeatures()
         {
-            var aboutFeatures = _aboutFeatureService.GetAllAboutFeatures();
-            return Ok(aboutFeatures);
+            var features =
+                await _aboutFeatureService.GetAllAboutFeaturesAsync();
+
+            return Ok(features);
         }
+
         [HttpGet("{id}")]
-        public IActionResult GetAboutFeatureById(int id)
+        public async Task<IActionResult> GetAboutFeatureById(int id)
         {
-            var aboutFeature = _aboutFeatureService.GetAboutFeatureById(id);
-            if (aboutFeature == null)
+            var feature =
+                await _aboutFeatureService.GetAboutFeatureByIdAsync(id);
+
+            if (feature == null)
                 return NotFound(new { message = "About Feature not found." });
-            return Ok(aboutFeature);
+
+            return Ok(feature);
         }
+
         [HttpPost]
-        public IActionResult AddAboutFeature([FromBody] AboutFeatureDto aboutFeatureDto)
+        public async Task<IActionResult> AddAboutFeature(
+            [FromBody] AboutFeatureDto aboutFeatureDto)
         {
-            if (aboutFeatureDto == null)
-                return BadRequest("About Feature details are required.");
-
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            _aboutFeatureService.AddAboutFeature(aboutFeatureDto);
+            await _aboutFeatureService.AddAboutFeatureAsync(aboutFeatureDto);
 
             return Ok(new
             {
                 message = "About Feature added successfully."
             });
         }
+
         [HttpPut("{id}")]
-        public IActionResult UpdateAboutFeature(int id, [FromBody] AboutFeatureDto aboutFeatureDto)
+        public async Task<IActionResult> UpdateAboutFeature(
+            int id,
+            [FromBody] AboutFeatureDto aboutFeatureDto)
         {
-            var existingAboutFeature = _aboutFeatureService.GetAboutFeatureById(id);
-            if (existingAboutFeature == null)
-                return NotFound(new { message = "About Feature not found." });
-            _aboutFeatureService.UpdateAboutFeature(id, aboutFeatureDto);
-            return Ok(new
+            if (id != aboutFeatureDto.Id)
+                return BadRequest(new { message = "About Feature ID mismatch." });
+
+            try
             {
-                message = "About Feature updated successfully."
-            });
+                await _aboutFeatureService.UpdateAboutFeatureAsync(
+                    aboutFeatureDto);
+
+                return Ok(new
+                {
+                    message = "About Feature updated successfully."
+                });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound(new { message = "About Feature not found." });
+            }
         }
+
         [HttpDelete("{id}")]
-        public IActionResult DeleteAboutFeature(int id)
+        public async Task<IActionResult> DeleteAboutFeature(int id)
         {
-            var existingAboutFeature = _aboutFeatureService.GetAboutFeatureById(id);
-            if (existingAboutFeature == null)
-                return NotFound(new { message = "About Feature not found." });
-            _aboutFeatureService.DeleteAboutFeature(id);
-            return Ok(new
+            try
             {
-                message = "About Feature deleted successfully."
-            });
+                await _aboutFeatureService.DeleteAboutFeatureAsync(id);
+
+                return Ok(new
+                {
+                    message = "About Feature deleted successfully."
+                });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound(new { message = "About Feature not found." });
+            }
         }
     }
 }

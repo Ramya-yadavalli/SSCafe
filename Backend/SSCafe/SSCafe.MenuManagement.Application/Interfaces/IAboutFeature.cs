@@ -4,10 +4,10 @@ namespace SSCafe.MenuManagement.Application.Interfaces
 {
     public interface IAboutFeature
     {
-        IEnumerable<AboutFeature> GetAllAboutFeatures();
-        AboutFeature GetAboutFeatureById(int aboutFeatureId);
-        void AddAboutFeature(AboutFeature aboutFeature);
-        void UpdateAboutFeature(AboutFeature aboutFeature);
-        void DeleteAboutFeature(int aboutFeatureId);
+        Task<List<AboutFeature>> GetAllAboutFeaturesAsync();
+        Task<AboutFeature?> GetAboutFeatureByIdAsync(int aboutFeatureId);
+        Task AddAboutFeatureAsync(AboutFeature aboutFeature);
+        Task UpdateAboutFeatureAsync(AboutFeature aboutFeature);
+        Task DeleteAboutFeatureAsync(int aboutFeatureId);
     }
 }

@@ -1,23 +1,24 @@
-﻿using SSCafe.MenuManagement.Application.DTOs;
+﻿
+using SSCafe.MenuManagement.Application.DTOs;
 using SSCafe.MenuManagement.Application.Interfaces;
 using SSCafe.MenuManagement.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SSCafe.MenuManagement.Application.Services
 {
     public class MenuService
     {
-        private readonly IMenu _menu;
-        public MenuService(IMenu menu)
+        private readonly IMenu _menuRepository;
+
+        public MenuService(IMenu menuRepository)
         {
-            _menu = menu;
+            _menuRepository = menuRepository;
         }
 
-        public IEnumerable<MenuDto> GetAllMenus()
+        public async Task<List<MenuDto>> GetAllMenusAsync()
         {
-            return _menu.GetAllMenus().Select(menu => new MenuDto
+            var menus = await _menuRepository.GetAllMenusAsync();
+
+            return menus.Select(menu => new MenuDto
             {
                 Id = menu.Id,
                 MenuTitle = menu.MenuTitle,
@@ -27,13 +28,15 @@ namespace SSCafe.MenuManagement.Application.Services
             }).ToList();
         }
 
-        public MenuDto GetMenuById(int menuId)
+        public async Task<MenuDto?> GetMenuByIdAsync(int menuId)
         {
-            var menu = _menu.GetMenuById(menuId);
+            var menu = await _menuRepository.GetMenuByIdAsync(menuId);
+
             if (menu == null)
             {
                 return null;
             }
+
             return new MenuDto
             {
                 Id = menu.Id,
@@ -44,7 +47,7 @@ namespace SSCafe.MenuManagement.Application.Services
             };
         }
 
-        public void AddMenu(MenuDto menuDto)
+        public async Task AddMenuAsync(MenuDto menuDto)
         {
             var menu = new Menu
             {
@@ -53,34 +56,27 @@ namespace SSCafe.MenuManagement.Application.Services
                 Price = menuDto.Price,
                 ImagePath = menuDto.ImagePath
             };
-            _menu.AddMenu(menu);
+
+            await _menuRepository.AddMenuAsync(menu);
         }
 
-        public void UpdateMenu(int id, MenuDto menuDto)
+        public async Task UpdateMenuAsync(MenuDto menuDto)
         {
-            var menu = _menu.GetMenuById(id);
-
-            if (menu == null)
+            var menu = new Menu
             {
-                throw new Exception("Menu not found");
-            }
+                Id = menuDto.Id,
+                MenuTitle = menuDto.MenuTitle,
+                Description = menuDto.Description,
+                Price = menuDto.Price,
+                ImagePath = menuDto.ImagePath
+            };
 
-            menu.MenuTitle = menuDto.MenuTitle;
-            menu.Description = menuDto.Description;
-            menu.Price = menuDto.Price;
-            menu.ImagePath = menuDto.ImagePath;
-
-            _menu.UpdateMenu(menu);
+            await _menuRepository.UpdateMenuAsync(menu);
         }
 
-        public void DeleteMenu(int menuId)
+        public async Task DeleteMenuAsync(int menuId)
         {
-            var menu = _menu.GetMenuById(menuId);
-            if (menu == null)
-            {
-                throw new Exception("Menu not found");
-            }
-            _menu.DeleteMenu(menuId);
+            await _menuRepository.DeleteMenuAsync(menuId);
         }
     }
 }

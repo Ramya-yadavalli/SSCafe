@@ -4,10 +4,10 @@ namespace SSCafe.MenuManagement.Application.Interfaces
 {
     public interface IReview
     {
-        IEnumerable<Review> GetAllReviews();
-        Review GetReviewById(int reviewId);
-        void AddReview(Review review);
-        void UpdateReview(Review review);
-        void DeleteReview(int reviewId);
+        Task<List<Review>> GetAllReviewsAsync();
+        Task<Review?> GetReviewByIdAsync(int reviewId);
+        Task AddReviewAsync(Review review);
+        Task UpdateReviewAsync(Review review);
+        Task DeleteReviewAsync(int reviewId);
     }
 }

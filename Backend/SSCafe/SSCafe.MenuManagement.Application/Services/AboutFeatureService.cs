@@ -1,4 +1,5 @@
-﻿using SSCafe.MenuManagement.Application.DTOs;
+﻿
+using SSCafe.MenuManagement.Application.DTOs;
 using SSCafe.MenuManagement.Application.Interfaces;
 using SSCafe.MenuManagement.Domain.Entities;
 
@@ -6,71 +7,78 @@ namespace SSCafe.MenuManagement.Application.Services
 {
     public class AboutFeatureService
     {
-        private readonly IAboutFeature _aboutFeature;
-        public AboutFeatureService(IAboutFeature aboutFeature)
+        private readonly IAboutFeature _aboutFeatureRepository;
+
+        public AboutFeatureService(IAboutFeature aboutFeatureRepository)
         {
-            _aboutFeature = aboutFeature;
+            _aboutFeatureRepository = aboutFeatureRepository;
         }
-        public IEnumerable<AboutFeatureDto> GetAllAboutFeatures()
+
+        public async Task<List<AboutFeatureDto>> GetAllAboutFeaturesAsync()
         {
-            return _aboutFeature.GetAllAboutFeatures().Select(aboutFeature => new AboutFeatureDto
+            var features =
+                await _aboutFeatureRepository.GetAllAboutFeaturesAsync();
+
+            return features.Select(feature => new AboutFeatureDto
             {
-                Id = aboutFeature.Id,
-                AboutId = aboutFeature.AboutId,
-                ImagePath = aboutFeature.ImagePath,
-                Title = aboutFeature.Title,
-                Description = aboutFeature.Description
+                Id = feature.Id,
+                AboutId = feature.AboutId,
+                ImagePath = feature.ImagePath,
+                Title = feature.Title,
+                Description = feature.Description
             }).ToList();
         }
-        public AboutFeatureDto GetAboutFeatureById(int aboutFeatureId)
+
+        public async Task<AboutFeatureDto?> GetAboutFeatureByIdAsync(
+            int aboutFeatureId)
         {
-            var aboutFeature = _aboutFeature.GetAboutFeatureById(aboutFeatureId);
-            if (aboutFeature == null)
-            {
-                return null;
-            }
+            var feature =
+                await _aboutFeatureRepository.GetAboutFeatureByIdAsync(
+                    aboutFeatureId);
+
+            if (feature == null) return null;
+
             return new AboutFeatureDto
             {
-                Id = aboutFeature.Id,
-                AboutId = aboutFeature.AboutId,
-                ImagePath = aboutFeature.ImagePath,
-                Title = aboutFeature.Title,
-                Description = aboutFeature.Description
+                Id = feature.Id,
+                AboutId = feature.AboutId,
+                ImagePath = feature.ImagePath,
+                Title = feature.Title,
+                Description = feature.Description
             };
         }
-        public void AddAboutFeature(AboutFeatureDto aboutFeatureDto)
+
+        public async Task AddAboutFeatureAsync(AboutFeatureDto featureDto)
         {
-            var aboutFeature = new AboutFeature
+            var feature = new AboutFeature
             {
-                AboutId = aboutFeatureDto.AboutId,
-                ImagePath = aboutFeatureDto.ImagePath,
-                Title = aboutFeatureDto.Title,
-                Description = aboutFeatureDto.Description
+                AboutId = featureDto.AboutId,
+                ImagePath = featureDto.ImagePath,
+                Title = featureDto.Title,
+                Description = featureDto.Description
             };
-            _aboutFeature.AddAboutFeature(aboutFeature);
+
+            await _aboutFeatureRepository.AddAboutFeatureAsync(feature);
         }
-        public void UpdateAboutFeature(int id, AboutFeatureDto aboutFeatureDto)
+
+        public async Task UpdateAboutFeatureAsync(AboutFeatureDto featureDto)
         {
-            var aboutFeature = _aboutFeature.GetAboutFeatureById(id);
-            if (aboutFeature == null)
+            var feature = new AboutFeature
             {
-                throw new Exception("About Feature not found");
-            }
-            aboutFeature.AboutId = aboutFeatureDto.AboutId;
-            aboutFeature.ImagePath = aboutFeatureDto.ImagePath;
-            aboutFeature.Title = aboutFeatureDto.Title;
-            aboutFeature.Description = aboutFeatureDto.Description;
-            _aboutFeature.UpdateAboutFeature(aboutFeature);
+                Id = featureDto.Id,
+                AboutId = featureDto.AboutId,
+                ImagePath = featureDto.ImagePath,
+                Title = featureDto.Title,
+                Description = featureDto.Description
+            };
+
+            await _aboutFeatureRepository.UpdateAboutFeatureAsync(feature);
         }
-        public void DeleteAboutFeature(int id)
+
+        public async Task DeleteAboutFeatureAsync(int aboutFeatureId)
         {
-            var aboutFeature = _aboutFeature.GetAboutFeatureById(id);
-            if (aboutFeature == null)
-            {
-                throw new Exception("About Feature not found");
-            }
-            _aboutFeature.DeleteAboutFeature(id);
+            await _aboutFeatureRepository.DeleteAboutFeatureAsync(
+                aboutFeatureId);
         }
     }
 }
-

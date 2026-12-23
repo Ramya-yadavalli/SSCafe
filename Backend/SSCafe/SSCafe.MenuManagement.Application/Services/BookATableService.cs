@@ -1,4 +1,5 @@
-﻿using SSCafe.MenuManagement.Application.DTOs;
+﻿
+using SSCafe.MenuManagement.Application.DTOs;
 using SSCafe.MenuManagement.Application.Interfaces;
 using SSCafe.MenuManagement.Domain.Entities;
 
@@ -6,22 +7,24 @@ namespace SSCafe.MenuManagement.Application.Services
 {
     public class BookATableService
     {
-        private readonly IBookATable _bookATable;
-        public BookATableService(IBookATable bookATable)
+        private readonly IBookATable _bookATableRepository;
+
+        public BookATableService(IBookATable bookATableRepository)
         {
-            _bookATable = bookATable;
+            _bookATableRepository = bookATableRepository;
         }
-        public void AddBooking(BookATableDto booking)
+
+        public async Task AddBookingAsync(BookATableDto bookingDto)
         {
-            var newBooking = new BookATable
+            var booking = new BookATable
             {
-                Name = booking.Name,
-                Email = booking.Email,
-                PhoneNumber = booking.PhoneNumber,
-                Message = booking.Message
+                Name = bookingDto.Name,
+                Email = bookingDto.Email,
+                PhoneNumber = bookingDto.PhoneNumber,
+                Message = bookingDto.Message
             };
-            _bookATable.AddBooking(newBooking);
+
+            await _bookATableRepository.AddBookingAsync(booking);
         }
     }
 }
-

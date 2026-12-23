@@ -5,8 +5,8 @@ using SSCafe.MenuManagement.Application.Services;
 
 namespace SSCafe.MenuManagement.Controllers
 {
-    [Route("api/[controller]")]
     [ApiController]
+    [Route("api/[controller]")]
     public class MenuController : ControllerBase
     {
         private readonly MenuService _menuService;
@@ -16,37 +16,35 @@ namespace SSCafe.MenuManagement.Controllers
             _menuService = menuService;
         }
 
-        // GET: api/Menu
         [HttpGet]
-        public IActionResult GetAllMenus()
+        public async Task<IActionResult> GetAllMenus()
         {
-            var menus = _menuService.GetAllMenus();
+            var menus = await _menuService.GetAllMenusAsync();
+
             return Ok(menus);
         }
 
-        // GET: api/Menu/1
         [HttpGet("{id}")]
-        public IActionResult GetMenuById(int id)
+        public async Task<IActionResult> GetMenuById(int id)
         {
-            var menu = _menuService.GetMenuById(id);
+            var menu = await _menuService.GetMenuByIdAsync(id);
 
             if (menu == null)
-                return NotFound(new { message = "Menu not found." });
+            {
+                return NotFound(new
+                {
+                    message = "Menu not found."
+                });
+            }
 
             return Ok(menu);
         }
 
-        // POST: api/Menu
         [HttpPost]
-        public IActionResult AddMenu([FromBody] MenuDto menuDto)
+        public async Task<IActionResult> AddMenu(
+            [FromBody] MenuDto menuDto)
         {
-            if (menuDto == null)
-                return BadRequest("Menu details are required.");
-
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            _menuService.AddMenu(menuDto);
+            await _menuService.AddMenuAsync(menuDto);
 
             return Ok(new
             {
@@ -54,37 +52,46 @@ namespace SSCafe.MenuManagement.Controllers
             });
         }
 
-        // PUT: api/Menu
-        [HttpPut ("{id}")]
-        public IActionResult UpdateMenu(int id, [FromBody] MenuDto menuDto)
-        {
-            var existingMenu = _menuService.GetMenuById(id);
-            if (existingMenu == null)
-                return NotFound(new { message = "Menu not found." });
-
-            _menuService.UpdateMenu(id,menuDto);
-            return Ok(new
-            {
-                message = "Menu updated successfully."
-            });
-        }
-
-        // DELETE: api/Menu/1
-        [HttpDelete("{id}")]
-        public IActionResult DeleteMenu(int id)
+        [HttpPut]
+        public async Task<IActionResult> UpdateMenu(
+            [FromBody] MenuDto menuDto)
         {
             try
             {
-                _menuService.DeleteMenu(id);
+                await _menuService.UpdateMenuAsync(menuDto);
+
+                return Ok(new
+                {
+                    message = "Menu updated successfully."
+                });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new
+                {
+                    message = ex.Message
+                });
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteMenu(int id)
+        {
+            try
+            {
+                await _menuService.DeleteMenuAsync(id);
 
                 return Ok(new
                 {
                     message = "Menu deleted successfully."
                 });
             }
-            catch (Exception ex)
+            catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new
+                {
+                    message = ex.Message
+                });
             }
         }
     }

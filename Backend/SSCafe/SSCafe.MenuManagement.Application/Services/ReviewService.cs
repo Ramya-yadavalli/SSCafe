@@ -1,4 +1,5 @@
-﻿using SSCafe.MenuManagement.Application.DTOs;
+﻿
+using SSCafe.MenuManagement.Application.DTOs;
 using SSCafe.MenuManagement.Application.Interfaces;
 using SSCafe.MenuManagement.Domain.Entities;
 
@@ -6,14 +7,18 @@ namespace SSCafe.MenuManagement.Application.Services
 {
     public class ReviewService
     {
-        private readonly IReview _review;
-        public ReviewService(IReview review)
+        private readonly IReview _reviewRepository;
+
+        public ReviewService(IReview reviewRepository)
         {
-            _review = review;
+            _reviewRepository = reviewRepository;
         }
-        public IEnumerable<ReviewDto> GetAllReviews()
+
+        public async Task<List<ReviewDto>> GetAllReviewsAsync()
         {
-            return _review.GetAllReviews().Select(review => new ReviewDto
+            var reviews = await _reviewRepository.GetAllReviewsAsync();
+
+            return reviews.Select(review => new ReviewDto
             {
                 Id = review.Id,
                 UserName = review.UserName,
@@ -22,13 +27,13 @@ namespace SSCafe.MenuManagement.Application.Services
                 Rating = review.Rating
             }).ToList();
         }
-        public ReviewDto GetReviewById(int reviewId)
+
+        public async Task<ReviewDto?> GetReviewByIdAsync(int reviewId)
         {
-            var review = _review.GetReviewById(reviewId);
-            if (review == null)
-            {
-                return null;
-            }
+            var review = await _reviewRepository.GetReviewByIdAsync(reviewId);
+
+            if (review == null) return null;
+
             return new ReviewDto
             {
                 Id = review.Id,
@@ -38,7 +43,8 @@ namespace SSCafe.MenuManagement.Application.Services
                 Rating = review.Rating
             };
         }
-        public void AddReview(ReviewDto reviewDto)
+
+        public async Task AddReviewAsync(ReviewDto reviewDto)
         {
             var review = new Review
             {
@@ -47,29 +53,27 @@ namespace SSCafe.MenuManagement.Application.Services
                 Comment = reviewDto.Comment,
                 Rating = reviewDto.Rating
             };
-            _review.AddReview(review);
+
+            await _reviewRepository.AddReviewAsync(review);
         }
-        public void UpdateReview(int id, ReviewDto reviewDto)
+
+        public async Task UpdateReviewAsync(ReviewDto reviewDto)
         {
-            var review = _review.GetReviewById(id);
-            if (review == null)
+            var review = new Review
             {
-                throw new Exception("Review not found");
-            }
-            review.UserName = reviewDto.UserName;
-            review.UserImagePath = reviewDto.UserImagePath;
-            review.Comment = reviewDto.Comment;
-            review.Rating = reviewDto.Rating;
-            _review.UpdateReview(review);
+                Id = reviewDto.Id,
+                UserName = reviewDto.UserName,
+                UserImagePath = reviewDto.UserImagePath,
+                Comment = reviewDto.Comment,
+                Rating = reviewDto.Rating
+            };
+
+            await _reviewRepository.UpdateReviewAsync(review);
         }
-        public void DeleteReview(int reviewId)
+
+        public async Task DeleteReviewAsync(int reviewId)
         {
-            var review = _review.GetReviewById(reviewId);
-            if (review == null)
-            {
-                throw new Exception("Review not found");
-            }
-            _review.DeleteReview(reviewId);
+            await _reviewRepository.DeleteReviewAsync(reviewId);
         }
     }
 }

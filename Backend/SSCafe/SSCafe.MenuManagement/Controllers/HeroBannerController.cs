@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SSCafe.MenuManagement.Application.DTOs;
 using SSCafe.MenuManagement.Application.Services;
 
@@ -10,66 +9,85 @@ namespace SSCafe.MenuManagement.Controllers
     public class HeroBannerController : ControllerBase
     {
         private readonly HeroBannerService _heroBannerService;
-        public HeroBannerController(HeroBannerService heroBannerService)
+
+        public HeroBannerController(
+            HeroBannerService heroBannerService)
         {
             _heroBannerService = heroBannerService;
         }
-        // GET: api/HeroBanner
+
         [HttpGet]
-        public IActionResult GetAllHeroBanners()
+        public async Task<IActionResult> GetAllHeroBanners()
         {
-            var heroBanners = _heroBannerService.GetAllHeroBanners();
-            return Ok(heroBanners);
+            var banners =
+                await _heroBannerService.GetAllHeroBannersAsync();
+
+            return Ok(banners);
         }
-        // GET: api/HeroBanner/1
+
         [HttpGet("{id}")]
-        public IActionResult GetHeroBannerById(int id)
+        public async Task<IActionResult> GetHeroBannerById(int id)
         {
-            var heroBanner = _heroBannerService.GetHeroBannerById(id);
-            if (heroBanner == null)
+            var banner =
+                await _heroBannerService.GetHeroBannerByIdAsync(id);
+
+            if (banner == null)
                 return NotFound(new { message = "Hero Banner not found." });
-            return Ok(heroBanner);
+
+            return Ok(banner);
         }
+
         [HttpPost]
-        public IActionResult AddHeroBanner([FromBody] HeroBannerDto heroBannerDto)
+        public async Task<IActionResult> AddHeroBanner(
+            [FromBody] HeroBannerDto heroBannerDto)
         {
-            if (heroBannerDto == null)
-                return BadRequest("Hero Banner details are required.");
-
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            _heroBannerService.AddHeroBanner(heroBannerDto);
+            await _heroBannerService.AddHeroBannerAsync(heroBannerDto);
 
             return Ok(new
             {
                 message = "Hero Banner added successfully."
             });
         }
-        [HttpPut("{id}")]
-        public IActionResult UpdateHeroBanner(int id, [FromBody] HeroBannerDto heroBannerDto)
-        {
-            var existingHeroBanner = _heroBannerService.GetHeroBannerById(id);
-            if (existingHeroBanner == null)
-                return NotFound(new { message = "Hero Banner not found." });
 
-            _heroBannerService.UpdateHeroBanner(id, heroBannerDto);
-            return Ok(new
-            {
-                message = "Hero Banner updated successfully."
-            });
-        }
-        [HttpDelete("{id}")]
-        public IActionResult DeleteHeroBanner(int id)
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateHeroBanner(
+            int id,
+            [FromBody] HeroBannerDto heroBannerDto)
         {
-            var existingHeroBanner = _heroBannerService.GetHeroBannerById(id);
-            if (existingHeroBanner == null)
-                return NotFound(new { message = "Hero Banner not found." });
-            _heroBannerService.DeleteHeroBanner(id);
-            return Ok(new
+            if (id != heroBannerDto.Id)
+                return BadRequest(new { message = "Hero Banner ID mismatch." });
+
+            try
             {
-                message = "Hero Banner deleted successfully."
-            });
+                await _heroBannerService.UpdateHeroBannerAsync(heroBannerDto);
+
+                return Ok(new
+                {
+                    message = "Hero Banner updated successfully."
+                });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound(new { message = "Hero Banner not found." });
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteHeroBanner(int id)
+        {
+            try
+            {
+                await _heroBannerService.DeleteHeroBannerAsync(id);
+
+                return Ok(new
+                {
+                    message = "Hero Banner deleted successfully."
+                });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound(new { message = "Hero Banner not found." });
+            }
         }
     }
 }

@@ -1,77 +1,79 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SSCafe.MenuManagement.Application.DTOs;
 using SSCafe.MenuManagement.Application.Services;
 
 namespace SSCafe.MenuManagement.Controllers
 {
-    [Route("api/[controller]")]
     [ApiController]
+    [Route("api/[controller]")]
     public class ReviewController : ControllerBase
     {
         private readonly ReviewService _reviewService;
+
         public ReviewController(ReviewService reviewService)
         {
             _reviewService = reviewService;
         }
-        // GET: api/Review
+
         [HttpGet]
-        public IActionResult GetAllReviews()
+        public async Task<IActionResult> GetAllReviews()
         {
-            var reviews = _reviewService.GetAllReviews();
+            var reviews = await _reviewService.GetAllReviewsAsync();
             return Ok(reviews);
         }
-        // GET: api/Review/1
+
         [HttpGet("{id}")]
-        public IActionResult GetReviewById(int id)
+        public async Task<IActionResult> GetReviewById(int id)
         {
-            var review = _reviewService.GetReviewById(id);
+            var review = await _reviewService.GetReviewByIdAsync(id);
+
             if (review == null)
                 return NotFound(new { message = "Review not found." });
+
             return Ok(review);
         }
-        // POST: api/Review
+
         [HttpPost]
-        public IActionResult AddReview([FromBody] ReviewDto reviewDto)
+        public async Task<IActionResult> AddReview(
+            [FromBody] ReviewDto reviewDto)
         {
-            if (reviewDto == null)
-                return BadRequest("Review details are required.");
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-            _reviewService.AddReview(reviewDto);
-            return Ok(new
-            {
-                message = "Review added successfully."
-            });
+            await _reviewService.AddReviewAsync(reviewDto);
+
+            return Ok(new { message = "Review added successfully." });
         }
-        // PUT: api/Review
+
         [HttpPut("{id}")]
-        public IActionResult UpdateReview(int id, [FromBody] ReviewDto reviewDto)
+        public async Task<IActionResult> UpdateReview(
+            int id,
+            [FromBody] ReviewDto reviewDto)
         {
-            var existingReview = _reviewService.GetReviewById(id);
-            if (existingReview == null)
-                return NotFound(new { message = "Review not found." });
-            _reviewService.UpdateReview(id, reviewDto);
-            return Ok(new
+            if (id != reviewDto.Id)
+                return BadRequest(new { message = "Review ID mismatch." });
+
+            try
             {
-                message = "Review updated successfully."
-            });
+                await _reviewService.UpdateReviewAsync(reviewDto);
+
+                return Ok(new { message = "Review updated successfully." });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound(new { message = "Review not found." });
+            }
         }
-        // DELETE: api/Review/1
+
         [HttpDelete("{id}")]
-        public IActionResult DeleteReview(int id)
+        public async Task<IActionResult> DeleteReview(int id)
         {
             try
             {
-                _reviewService.DeleteReview(id);
-                return Ok(new
-                {
-                    message = "Review deleted successfully."
-                });
+                await _reviewService.DeleteReviewAsync(id);
+
+                return Ok(new { message = "Review deleted successfully." });
             }
-            catch (Exception ex)
+            catch (KeyNotFoundException)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFound(new { message = "Review not found." });
             }
         }
     }

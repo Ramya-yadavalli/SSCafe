@@ -1,4 +1,5 @@
-﻿using SSCafe.MenuManagement.Application.DTOs;
+﻿
+using SSCafe.MenuManagement.Application.DTOs;
 using SSCafe.MenuManagement.Application.Interfaces;
 using SSCafe.MenuManagement.Domain.Entities;
 
@@ -6,79 +7,82 @@ namespace SSCafe.MenuManagement.Application.Services
 {
     public class HeroBannerService
     {
-        private readonly IHeroBanner _heroBanner;
-        public HeroBannerService(IHeroBanner heroBanner)
+        private readonly IHeroBanner _heroBannerRepository;
+
+        public HeroBannerService(IHeroBanner heroBannerRepository)
         {
-            _heroBanner = heroBanner;
+            _heroBannerRepository = heroBannerRepository;
         }
-        public IEnumerable<HeroBannerDto> GetAllHeroBanners()
+
+        public async Task<List<HeroBannerDto>> GetAllHeroBannersAsync()
         {
-            return _heroBanner.GetAllHeroBanners().Select(heroBanner => new HeroBannerDto
+            var banners = await _heroBannerRepository.GetAllHeroBannersAsync();
+
+            return banners.Select(banner => new HeroBannerDto
             {
-                Id = heroBanner.Id,
-                Title = heroBanner.Title,
-                Description = heroBanner.Description,
-                BgImagePath = heroBanner.BgImagePath,
-                ImagePath1 = heroBanner.ImagePath1,
-                ImagePath2 = heroBanner.ImagePath2,
-                ImagePath3 = heroBanner.ImagePath3
+                Id = banner.Id,
+                Title = banner.Title,
+                Description = banner.Description,
+                BgImagePath = banner.BgImagePath,
+                ImagePath1 = banner.ImagePath1,
+                ImagePath2 = banner.ImagePath2,
+                ImagePath3 = banner.ImagePath3
             }).ToList();
         }
-        public HeroBannerDto GetHeroBannerById(int heroBannerId)
+
+        public async Task<HeroBannerDto?> GetHeroBannerByIdAsync(int heroBannerId)
         {
-            var heroBanner = _heroBanner.GetHeroBannerById(heroBannerId);
-            if (heroBanner == null)
-            {
-                return null;
-            }
+            var banner =
+                await _heroBannerRepository.GetHeroBannerByIdAsync(heroBannerId);
+
+            if (banner == null) return null;
+
             return new HeroBannerDto
             {
-                Id = heroBanner.Id,
-                Title = heroBanner.Title,
-                Description = heroBanner.Description,
-                BgImagePath = heroBanner.BgImagePath,
-                ImagePath1 = heroBanner.ImagePath1,
-                ImagePath2 = heroBanner.ImagePath2,
-                ImagePath3 = heroBanner.ImagePath3
+                Id = banner.Id,
+                Title = banner.Title,
+                Description = banner.Description,
+                BgImagePath = banner.BgImagePath,
+                ImagePath1 = banner.ImagePath1,
+                ImagePath2 = banner.ImagePath2,
+                ImagePath3 = banner.ImagePath3
             };
         }
-        public void AddHeroBanner(HeroBannerDto heroBannerDto)
+
+        public async Task AddHeroBannerAsync(HeroBannerDto bannerDto)
         {
-            var heroBanner = new HeroBanner
+            var banner = new HeroBanner
             {
-                Title = heroBannerDto.Title,
-                Description = heroBannerDto.Description,
-                BgImagePath = heroBannerDto.BgImagePath,
-                ImagePath1 = heroBannerDto.ImagePath1,
-                ImagePath2 = heroBannerDto.ImagePath2,
-                ImagePath3 = heroBannerDto.ImagePath3
+                Title = bannerDto.Title,
+                Description = bannerDto.Description,
+                BgImagePath = bannerDto.BgImagePath,
+                ImagePath1 = bannerDto.ImagePath1,
+                ImagePath2 = bannerDto.ImagePath2,
+                ImagePath3 = bannerDto.ImagePath3
             };
-            _heroBanner.AddHeroBanner(heroBanner);
+
+            await _heroBannerRepository.AddHeroBannerAsync(banner);
         }
-        public void UpdateHeroBanner(int id, HeroBannerDto heroBannerDto)
+
+        public async Task UpdateHeroBannerAsync(HeroBannerDto bannerDto)
         {
-            var heroBanner = _heroBanner.GetHeroBannerById(id);
-            if (heroBanner == null)
+            var banner = new HeroBanner
             {
-                throw new Exception("Hero Banner not found");
-            }
-            heroBanner.Title = heroBannerDto.Title;
-            heroBanner.Description = heroBannerDto.Description;
-            heroBanner.BgImagePath = heroBannerDto.BgImagePath;
-            heroBanner.ImagePath1 = heroBannerDto.ImagePath1;
-            heroBanner.ImagePath2 = heroBannerDto.ImagePath2;
-            heroBanner.ImagePath3 = heroBannerDto.ImagePath3;
-            _heroBanner.UpdateHeroBanner(heroBanner);
+                Id = bannerDto.Id,
+                Title = bannerDto.Title,
+                Description = bannerDto.Description,
+                BgImagePath = bannerDto.BgImagePath,
+                ImagePath1 = bannerDto.ImagePath1,
+                ImagePath2 = bannerDto.ImagePath2,
+                ImagePath3 = bannerDto.ImagePath3
+            };
+
+            await _heroBannerRepository.UpdateHeroBannerAsync(banner);
         }
-        public void DeleteHeroBanner(int id)
+
+        public async Task DeleteHeroBannerAsync(int heroBannerId)
         {
-            var heroBanner = _heroBanner.GetHeroBannerById(id);
-            if (heroBanner == null)
-            {
-                throw new Exception("Hero Banner not found");
-            }
-            _heroBanner.DeleteHeroBanner(id);
+            await _heroBannerRepository.DeleteHeroBannerAsync(heroBannerId);
         }
     }
 }
-

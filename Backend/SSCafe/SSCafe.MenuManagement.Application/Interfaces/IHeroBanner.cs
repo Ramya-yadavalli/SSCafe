@@ -4,10 +4,10 @@ namespace SSCafe.MenuManagement.Application.Interfaces
 {
     public interface IHeroBanner
     {
-        IEnumerable<HeroBanner> GetAllHeroBanners();
-        HeroBanner GetHeroBannerById(int heroBannerId);
-        void AddHeroBanner(HeroBanner heroBanner);
-        void UpdateHeroBanner(HeroBanner heroBanner);
-        void DeleteHeroBanner(int heroBannerId);
+        Task<List<HeroBanner>> GetAllHeroBannersAsync();
+        Task<HeroBanner?> GetHeroBannerByIdAsync(int heroBannerId);
+        Task AddHeroBannerAsync(HeroBanner heroBanner);
+        Task UpdateHeroBannerAsync(HeroBanner heroBanner);
+        Task DeleteHeroBannerAsync(int heroBannerId);
     }
 }
