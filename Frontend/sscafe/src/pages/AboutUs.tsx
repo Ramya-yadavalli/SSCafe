@@ -262,6 +262,8 @@ function AboutUs() {
       const formData = new FormData();
 
       if (isAbout) {
+        // About ID is included for update requests.
+        formData.append("Id", String(editingId ?? 0));
         formData.append("Title", aboutForm.title);
         formData.append("Description", aboutForm.description);
 
@@ -269,6 +271,8 @@ function AboutUs() {
           formData.append("Image", aboutImageFile);
         }
       } else {
+        // FIX: Include the feature ID for both add and update.
+        formData.append("Id", String(editingId ?? 0));
         formData.append("AboutId", String(featureForm.aboutId));
         formData.append("Title", featureForm.title);
         formData.append("Description", featureForm.description);
