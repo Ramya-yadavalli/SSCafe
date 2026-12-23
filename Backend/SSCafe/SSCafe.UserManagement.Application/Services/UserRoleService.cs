@@ -1,41 +1,37 @@
-﻿using Microsoft.Extensions.Logging;
-using SSCafe.UserManagement.Application.DTOs;
+﻿using SSCafe.UserManagement.Application.DTOs;
 using SSCafe.UserManagement.Application.Interfaces;
 using SSCafe.UserManagement.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SSCafe.UserManagement.Application.Services
 {
     public class UserRoleService
     {
-        private readonly IUserRole _userRole;
-        private readonly ILogger<UserRoleService> _logger;
+        private readonly IUserRole _userRoleRepository;
 
-        public UserRoleService(IUserRole userRole, ILogger<UserRoleService> logger)
+        public UserRoleService(IUserRole userRoleRepository)
         {
-            _userRole = userRole;
-            _logger = logger;
+            _userRoleRepository = userRoleRepository;
         }
 
-        public IEnumerable<UserRoleDto> GetAllUserRoles()
+        public async Task<List<UserRoleDto>> GetAllUserRoles()
         {
-            _logger.LogInformation("Getting all user roles");
-            return _userRole.GetAllUserRoles().Select(ur => new UserRoleDto
+            var userRoles = await _userRoleRepository.GetAllUserRoles();
+
+            return userRoles.Select(userRole => new UserRoleDto
             {
-                Id = ur.Id,
-                UserId = ur.UserId,
-                RoleId = ur.RoleId
-            });
+                Id = userRole.Id,
+                UserId = userRole.UserId,
+                RoleId = userRole.RoleId
+            }).ToList();
         }
 
-        public UserRoleDto GetUserRoleById(int id)
+        public async Task<UserRoleDto?> GetUserRoleById(int id)
         {
-            _logger.LogInformation("Getting user role by ID: {Id}", id);
-            var userRole = _userRole.GetUserRoleById(id);
-            if (userRole == null) return null;
-            _logger.LogDebug("User role found: {UserRole}", userRole);
+            var userRole = await _userRoleRepository.GetUserRoleById(id);
+
+            if (userRole == null)
+                return null;
+
             return new UserRoleDto
             {
                 Id = userRole.Id,
@@ -44,34 +40,38 @@ namespace SSCafe.UserManagement.Application.Services
             };
         }
 
-        public void AddUserRole(UserRoleDto userRoleDto)
+        public async Task AddUserRole(UserRoleDto userRoleDto)
         {
-            _logger.LogInformation("Adding new user role: {UserRole}", userRoleDto);
             var userRole = new UserRole
             {
                 UserId = userRoleDto.UserId,
                 RoleId = userRoleDto.RoleId
             };
-            _logger.LogInformation("Adding new user role: {UserRole}", userRole);
-            _userRole.AddUserRole(userRole);
+
+            await _userRoleRepository.AddUserRole(userRole);
+
+            // The repository generates the ID.
+            userRoleDto.Id = userRole.Id;
         }
 
-        public void UpdateUserRole(UserRoleDto userRoleDto)
+        public async Task UpdateUserRole(UserRoleDto userRoleDto)
         {
-            var userRole = new UserRole
-            {
-                Id = userRoleDto.Id,
-                UserId = userRoleDto.UserId,
-                RoleId = userRoleDto.RoleId
-            };
-            _logger.LogInformation("Updating user role: {UserRole}", userRole);
-            _userRole.UpdateUserRole(userRole);
+            var existingUserRole =
+                await _userRoleRepository.GetUserRoleById(userRoleDto.Id);
+
+            if (existingUserRole == null)
+                throw new KeyNotFoundException(
+                    $"UserRole with ID {userRoleDto.Id} was not found.");
+
+            existingUserRole.UserId = userRoleDto.UserId;
+            existingUserRole.RoleId = userRoleDto.RoleId;
+
+            await _userRoleRepository.UpdateUserRole(existingUserRole);
         }
-        
-        public void DeleteUserRole(int id)
+
+        public async Task DeleteUserRole(int id)
         {
-            _logger.LogInformation("Deleting user role with ID: {Id}", id);
-            _userRole.DeleteUserRole(id);
+            await _userRoleRepository.DeleteUserRole(id);
         }
     }
 }

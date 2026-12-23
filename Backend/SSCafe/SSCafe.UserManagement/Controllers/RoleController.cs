@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿
 using Microsoft.AspNetCore.Mvc;
 using SSCafe.UserManagement.Application.DTOs;
 using SSCafe.UserManagement.Application.Services;
@@ -10,46 +10,53 @@ namespace SSCafe.UserManagement.Controllers
     public class RoleController : ControllerBase
     {
         private readonly RoleService _roleService;
+
         public RoleController(RoleService roleService)
         {
             _roleService = roleService;
         }
+
         [HttpGet]
-        public IActionResult GetAllRoles()
+        public async Task<IActionResult> GetAllRoles()
         {
-            var roles = _roleService.GetAllRoles();
+            var roles = await _roleService.GetAllRoles();
             return Ok(roles);
         }
 
         [HttpGet("{id}")]
-        public IActionResult GetRoleById(int id)
+        public async Task<IActionResult> GetRoleById(int id)
         {
-            var role = _roleService.GetRoleById(id);
+            var role = await _roleService.GetRoleById(id);
+
             if (role == null)
-            {
                 return NotFound();
-            }
+
             return Ok(role);
         }
 
         [HttpPost]
-        public IActionResult AddRole(RoleDto roleDto)
+        public async Task<IActionResult> AddRole(RoleDto roleDto)
         {
-            _roleService.AddRole(roleDto);
-            return CreatedAtAction(nameof(GetRoleById), new { id = roleDto.Id }, roleDto);
+            await _roleService.AddRole(roleDto);
+
+            return CreatedAtAction(
+                nameof(GetRoleById),
+                new { id = roleDto.Id },
+                roleDto
+            );
         }
 
         [HttpPut]
-        public IActionResult UpdateRole(RoleDto roleDto)
+        public async Task<IActionResult> UpdateRole(RoleDto roleDto)
         {
-            _roleService.UpdateRole(roleDto);
+            await _roleService.UpdateRole(roleDto);
             return NoContent();
         }
 
         [HttpDelete("{id}")]
-        public IActionResult DeleteRole(int id)
+        public async Task<IActionResult> DeleteRole(int id)
         {
-            _roleService.DeleteRole(id);
+            await _roleService.DeleteRole(id);
             return NoContent();
         }
     }

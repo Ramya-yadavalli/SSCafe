@@ -1,16 +1,14 @@
-﻿using SSCafe.UserManagement.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
+﻿
+using SSCafe.UserManagement.Domain.Entities;
 
 namespace SSCafe.UserManagement.Application.Interfaces
 {
     public interface IUser
     {
-        User GetUserById(int id);
-        List<User> GetAllUsers();
-        void AddUser(User user);
-        void UpdateUser(User user);
-        void DeleteUser(int id);
+        Task<User?> GetUserById(int id);
+        Task<List<User>> GetAllUsers();
+        Task AddUser(User user);
+        Task UpdateUser(User user);
+        Task DeleteUser(int id);
     }
 }

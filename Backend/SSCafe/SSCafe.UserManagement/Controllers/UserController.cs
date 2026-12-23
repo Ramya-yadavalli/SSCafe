@@ -1,7 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿
 using Microsoft.AspNetCore.Mvc;
 using SSCafe.UserManagement.Application.DTOs;
-using SSCafe.UserManagement.Application.Interfaces;
 using SSCafe.UserManagement.Application.Services;
 
 namespace SSCafe.UserManagement.Controllers
@@ -18,41 +17,44 @@ namespace SSCafe.UserManagement.Controllers
         }
 
         [HttpGet]
-        public IActionResult GetAllUsers()
+        public async Task<IActionResult> GetAllUsers()
         {
-            var users = _userService.GetAllUsers();
+            var users = await _userService.GetAllUsers();
             return Ok(users);
         }
 
         [HttpGet("{id}")]
-        public IActionResult GetUserById(int id)
+        public async Task<IActionResult> GetUserById(int id)
         {
-            var user = _userService.GetUserById(id);
+            var user = await _userService.GetUserById(id);
+
             if (user == null)
             {
                 return NotFound();
             }
+
             return Ok(user);
         }
 
         [HttpPost]
-        public IActionResult AddUser(UserDto userDto)
+        public async Task<IActionResult> AddUser(UserDto userDto)
         {
-            _userService.AddUser(userDto);
-            return CreatedAtAction(nameof(GetUserById), new { id = userDto.Id }, userDto);
+            await _userService.AddUser(userDto);
+
+            return Ok("User added successfully.");
         }
 
         [HttpPut]
-        public IActionResult UpdateUser(UserDto userDto)
+        public async Task<IActionResult> UpdateUser(UserDto userDto)
         {
-            _userService.UpdateUser(userDto);
+            await _userService.UpdateUser(userDto);
             return NoContent();
         }
 
         [HttpDelete("{id}")]
-        public IActionResult DeleteUser(int id)
+        public async Task<IActionResult> DeleteUser(int id)
         {
-            _userService.DeleteUser(id);
+            await _userService.DeleteUser(id);
             return NoContent();
         }
     }

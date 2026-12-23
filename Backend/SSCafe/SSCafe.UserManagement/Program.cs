@@ -1,14 +1,16 @@
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using SSCafe.UserManagement.Application.Interfaces;
 using SSCafe.UserManagement.Application.Services;
-using SSCafe.UserManagement.Infrastructure.Data;
 using SSCafe.UserManagement.Infrastructure.Repositories;
+using SSCafe.UserManagement.Infrastructure.DynamoDB;
 using SSCafe.UserManagement.Middleware;
 using System.Text;
+using Amazon;
+using Amazon.DynamoDBv2;
+using Amazon.Runtime;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -16,15 +18,40 @@ Log.Logger = new LoggerConfiguration()
 
 var builder = WebApplication.CreateBuilder(args);
 
+// AWS DynamoDB Configuration
+var awsRegion = builder.Configuration["AWS:Region"] ?? "ap-southeast-2";
+
+builder.Services.AddSingleton<IAmazonDynamoDB>(serviceProvider =>
+{
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+
+    var accessKey = configuration["AWS:AccessKey"];
+    var secretKey = configuration["AWS:SecretKey"];
+
+    if (!string.IsNullOrWhiteSpace(accessKey) &&
+        !string.IsNullOrWhiteSpace(secretKey))
+    {
+        var credentials = new BasicAWSCredentials(accessKey, secretKey);
+
+        return new AmazonDynamoDBClient(
+            credentials,
+            RegionEndpoint.GetBySystemName(awsRegion)
+        );
+    }
+
+    return new AmazonDynamoDBClient(
+        RegionEndpoint.GetBySystemName(awsRegion)
+    );
+});
+
+// DynamoDB Services
+builder.Services.AddSingleton<DynamoDBContext>();
+builder.Services.AddSingleton<DynamoDBIdGenerator>();
+
+// Controllers and Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("SqlCon")
-    )
-);
 
 // Serilog
 builder.Services.AddSerilog((services, configuration) =>
@@ -34,7 +61,7 @@ builder.Services.AddSerilog((services, configuration) =>
         .Enrich.FromLogContext()
 );
 
-// Authentication
+// JWT Authentication
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme =
@@ -82,13 +109,11 @@ builder.Services.AddScoped<UserRoleService>();
 
 var app = builder.Build();
 
-// Exception handling
+// Middleware
 app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 app.UseSerilogRequestLogging();
 
-// Enable Swagger in all environments
 app.UseSwagger();
-
 app.UseSwaggerUI();
 
 app.UseCors("AllowAll");

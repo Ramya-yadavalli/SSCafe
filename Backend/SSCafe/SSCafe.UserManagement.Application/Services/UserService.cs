@@ -1,50 +1,48 @@
-﻿using Microsoft.Extensions.Logging;
-using SSCafe.UserManagement.Application.DTOs;
+﻿using SSCafe.UserManagement.Application.DTOs;
 using SSCafe.UserManagement.Application.Interfaces;
 using SSCafe.UserManagement.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SSCafe.UserManagement.Application.Services
 {
     public class UserService
     {
-        private readonly IUser _user;
-        private readonly ILogger<UserService> _logger;
-        public UserService(IUser user, ILogger<UserService> logger)
+        private readonly IUser _userRepository;
+
+        public UserService(IUser userRepository)
         {
-            _user = user;
-            _logger = logger;
+            _userRepository = userRepository;
         }
 
-        public IEnumerable<UserDto> GetAllUsers()
+        public async Task<List<UserDto>> GetAllUsers()
         {
-            _logger.LogInformation("Getting all users");
-            return _user.GetAllUsers().Select(u => new UserDto
+            var users = await _userRepository.GetAllUsers();
+
+            return users.Select(user => new UserDto
             {
-                Id = u.Id,
-                Name = u.Name,
-                Email = u.Email,
-                Password = u.Password
-            });
+                Id = user.Id,
+                Name = user.Name,
+                Email = user.Email,
+                Password = string.Empty
+            }).ToList();
         }
 
-        public UserDto GetUserById(int id)
+        public async Task<UserDto?> GetUserById(int id)
         {
-            var user = _user.GetUserById(id);
-            if (user == null) return null;
-            _logger.LogInformation("Getting user by ID: {Id}", id);
+            var user = await _userRepository.GetUserById(id);
+
+            if (user == null)
+                return null;
+
             return new UserDto
             {
                 Id = user.Id,
                 Name = user.Name,
                 Email = user.Email,
-                Password = user.Password
+                Password = string.Empty
             };
         }
 
-        public void AddUser(UserDto userDto)
+        public async Task AddUser(UserDto userDto)
         {
             var user = new User
             {
@@ -52,26 +50,36 @@ namespace SSCafe.UserManagement.Application.Services
                 Email = userDto.Email,
                 Password = userDto.Password
             };
-            _logger.LogInformation("Adding new user: {User}", user);
-            _user.AddUser(user);
+
+            await _userRepository.AddUser(user);
+
+            // The repository generates the ID.
+            userDto.Id = user.Id;
         }
 
-        public void UpdateUser(UserDto userDto)
+        public async Task UpdateUser(UserDto userDto)
         {
-            var user = new User
+            var existingUser = await _userRepository.GetUserById(userDto.Id);
+
+            if (existingUser == null)
+                throw new KeyNotFoundException(
+                    $"User with ID {userDto.Id} was not found.");
+
+            existingUser.Name = userDto.Name;
+            existingUser.Email = userDto.Email;
+
+            // Do not overwrite the saved password with an empty value.
+            if (!string.IsNullOrWhiteSpace(userDto.Password))
             {
-                Id = userDto.Id,
-                Name = userDto.Name,
-                Email = userDto.Email,
-                Password = userDto.Password
-            };
-            _logger.LogInformation("Updating user: {User}", user);
-            _user.UpdateUser(user);
+                existingUser.Password = userDto.Password;
+            }
+
+            await _userRepository.UpdateUser(existingUser);
         }
-        public void DeleteUser(int id)
+
+        public async Task DeleteUser(int id)
         {
-            _logger.LogInformation("Deleting user with ID: {Id}", id);
-            _user.DeleteUser(id);
+            await _userRepository.DeleteUser(id);
         }
     }
 }
