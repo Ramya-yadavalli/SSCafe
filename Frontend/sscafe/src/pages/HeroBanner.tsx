@@ -149,6 +149,8 @@ function HeroBanner() {
 
   const fetchHeroBanner = async () => {
     try {
+      setError("");
+
       const token = localStorage.getItem("token");
 
       const response = await fetch(API_URL, {
@@ -177,7 +179,7 @@ function HeroBanner() {
       }
 
       setHeroData({
-        id: data.Id ?? data.id,
+        id: Number(data.Id ?? data.id ?? 0),
         title: data.Title ?? data.title ?? "",
         description: data.Description ?? data.description ?? "",
         bgImagePath: data.BgImagePath ?? data.bgImagePath ?? "",
@@ -302,6 +304,11 @@ function HeroBanner() {
       return;
     }
 
+    if (editing && !formData.id) {
+      setError("Hero Banner ID is missing. Please refresh and try again.");
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
@@ -310,12 +317,14 @@ function HeroBanner() {
 
       const payload = new FormData();
 
+      // IMPORTANT: Send ID for PUT request.
+      payload.append("Id", String(editing ? formData.id : 0));
+
       payload.append("Title", formData.title);
       payload.append("Description", formData.description);
 
       // Upload selected files.
-      // If editing and no new file is selected,
-      // backend retains the existing S3 URL.
+      // Existing S3 images are retained when no replacement is selected.
 
       if (imageFiles.bgImage) {
         payload.append("BgImage", imageFiles.bgImage);
@@ -346,7 +355,6 @@ function HeroBanner() {
 
       if (!response.ok) {
         const message = await response.text();
-
         throw new Error(message || "Unable to save Hero Banner");
       }
 
@@ -456,7 +464,6 @@ function HeroBanner() {
   const renderModal = () => (
     <div className="hero-modal-overlay">
       <div className="hero-modal">
-
         <div className="hero-modal-header">
           <h2>
             {editing ? "Update Hero Banner" : "Add Hero Banner"}
@@ -472,7 +479,6 @@ function HeroBanner() {
         </div>
 
         <div className="hero-form">
-
           <label>Title</label>
 
           <input
@@ -491,8 +497,6 @@ function HeroBanner() {
             placeholder="Enter description"
             rows={4}
           />
-
-          {/* S3 IMAGE UPLOADS */}
 
           <h3 className="hero-upload-heading">
             Hero Banner Images
@@ -527,7 +531,6 @@ function HeroBanner() {
           )}
 
           <div className="hero-form-buttons">
-
             <button
               className="hero-cancel-btn"
               type="button"
@@ -548,9 +551,7 @@ function HeroBanner() {
                   ? "Update"
                   : "Add"}
             </button>
-
           </div>
-
         </div>
       </div>
     </div>
@@ -602,8 +603,6 @@ function HeroBanner() {
     },
   ].filter((coffee) => coffee.image);
 
-  if (coffeeImages.length === 0) return null;
-
   const selectedImageIndex =
     activeImage < coffeeImages.length ? activeImage : 0;
 
@@ -613,9 +612,6 @@ function HeroBanner() {
 
   return (
     <section className="hero" id="home">
-
-      {/* BACKGROUND IMAGE */}
-
       <div
         className="hero-background"
         style={{
@@ -625,11 +621,8 @@ function HeroBanner() {
         }}
       ></div>
 
-      {/* ADMIN ADD, EDIT AND DELETE */}
-
       {isAdmin && (
         <div className="hero-admin-actions">
-
           <button
             className="hero-edit-icon"
             onClick={handleEdit}
@@ -647,16 +640,11 @@ function HeroBanner() {
           >
             <Trash2 size={19} />
           </button>
-
         </div>
       )}
 
       <div className="hero-container">
-
-        {/* LEFT CONTENT */}
-
         <div className="hero-content">
-
           <h1>{heroData.title}</h1>
 
           <p>{heroData.description}</p>
@@ -664,46 +652,40 @@ function HeroBanner() {
           <a href="#menu" className="hero-btn">
             Buy One Now
           </a>
-
         </div>
-
-        {/* RIGHT COFFEE IMAGE */}
 
         <div className="hero-image-container">
+          {coffeeImages.length > 0 && (
+            <>
+              <img
+                src={coffeeImages[selectedImageIndex].image}
+                alt={coffeeImages[selectedImageIndex].name}
+                className="hero-main-image"
+              />
 
-          <img
-            src={coffeeImages[selectedImageIndex].image}
-            alt={coffeeImages[selectedImageIndex].name}
-            className="hero-main-image"
-          />
-
-          {/* THREE COFFEE IMAGE SELECTORS */}
-
-          <div className="hero-image-selectors">
-
-            {coffeeImages.map((coffee, index) => (
-              <button
-                key={index}
-                className={
-                  selectedImageIndex === index
-                    ? "hero-selector active"
-                    : "hero-selector"
-                }
-                onClick={() => setActiveImage(index)}
-                aria-label={`Show ${coffee.name}`}
-                type="button"
-              >
-                <img src={coffee.image} alt="" />
-              </button>
-            ))}
-
-          </div>
+              <div className="hero-image-selectors">
+                {coffeeImages.map((coffee, index) => (
+                  <button
+                    key={index}
+                    className={
+                      selectedImageIndex === index
+                        ? "hero-selector active"
+                        : "hero-selector"
+                    }
+                    onClick={() => setActiveImage(index)}
+                    aria-label={`Show ${coffee.name}`}
+                    type="button"
+                  >
+                    <img src={coffee.image} alt="" />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
-
       </div>
 
       {showModal && isAdmin && renderModal()}
-
     </section>
   );
 }

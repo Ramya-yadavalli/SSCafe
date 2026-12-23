@@ -1,5 +1,11 @@
 
-import { useEffect, useState, type FormEvent, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+  type FormEvent,
+  type ChangeEvent,
+} from "react";
 import { Star, Quote, Plus, Pencil, Trash2, X } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Autoplay } from "swiper/modules";
@@ -58,10 +64,7 @@ const getReviewImage = (imageName: string) => {
     return imageName;
   }
 
-  const fileName = imageName
-    .split(/[\\/]/)
-    .pop()
-    ?.trim();
+  const fileName = imageName.split(/[\\/]/).pop()?.trim();
 
   const imagePath = Object.keys(reviewImages).find(
     (path) =>
@@ -97,6 +100,10 @@ function Reviews() {
 
   const [currentImage, setCurrentImage] = useState("");
 
+  const [previewImage, setPreviewImage] = useState("");
+
+  const previewUrlRef = useRef<string | null>(null);
+
   const [formData, setFormData] = useState<ReviewForm>({
     UserName: "",
     Comment: "",
@@ -128,6 +135,35 @@ function Reviews() {
   }, []);
 
   // ================================
+  // PREVIEW IMAGE AND CLEANUP
+  // ================================
+
+  useEffect(() => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+
+    if (imageFile) {
+      const objectUrl = URL.createObjectURL(imageFile);
+
+      previewUrlRef.current = objectUrl;
+      setPreviewImage(objectUrl);
+    } else {
+      setPreviewImage(
+        currentImage ? getReviewImage(currentImage) : ""
+      );
+    }
+
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    };
+  }, [imageFile, currentImage]);
+
+  // ================================
   // GET ALL REVIEWS
   // ================================
 
@@ -143,15 +179,15 @@ function Reviews() {
 
       const data = Array.isArray(result)
         ? result
-        : result.data ?? result.Data ?? [];
+        : result.data ?? result.Data ?? result.items ?? [];
 
       const formattedReviews: Review[] = data.map(
         (item: any) => ({
-          id: item.Id ?? item.id,
+          id: Number(item.Id ?? item.id ?? 0),
           name: item.UserName ?? item.userName ?? "",
           image: item.UserImagePath ?? item.userImagePath ?? "",
           review: item.Comment ?? item.comment ?? "",
-          rating: item.Rating ?? item.rating ?? 5,
+          rating: Number(item.Rating ?? item.rating ?? 5),
         })
       );
 
@@ -160,9 +196,7 @@ function Reviews() {
     } catch (err) {
       console.error("Review Fetch Error:", err);
 
-      setError(
-        "Unable to load reviews. Please check your API."
-      );
+      setError("Unable to load reviews. Please check your API.");
     }
   };
 
@@ -171,21 +205,28 @@ function Reviews() {
   }, []);
 
   // ================================
-  // OPEN ADD REVIEW MODAL
+  // RESET FORM
   // ================================
 
-  const handleAdd = () => {
-    setEditingId(null);
-    setError("");
-    setImageFile(null);
-    setCurrentImage("");
-
+  const resetForm = () => {
     setFormData({
       UserName: "",
       Comment: "",
       Rating: 5,
     });
 
+    setImageFile(null);
+    setCurrentImage("");
+    setError("");
+  };
+
+  // ================================
+  // OPEN ADD REVIEW MODAL
+  // ================================
+
+  const handleAdd = () => {
+    setEditingId(null);
+    resetForm();
     setIsModalOpen(true);
   };
 
@@ -234,15 +275,7 @@ function Reviews() {
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingId(null);
-    setImageFile(null);
-    setCurrentImage("");
-    setError("");
-
-    setFormData({
-      UserName: "",
-      Comment: "",
-      Rating: 5,
-    });
+    resetForm();
   };
 
   // ================================
@@ -277,28 +310,23 @@ function Reviews() {
 
       const payload = new FormData();
 
+      // IMPORTANT: Include ID for backend update validation.
+      payload.append("Id", String(editingId ?? 0));
+
       payload.append("UserName", formData.UserName.trim());
       payload.append("Comment", formData.Comment.trim());
       payload.append("Rating", String(formData.Rating));
-
-      // Upload selected image.
-      // If editing without a new image, the backend retains
-      // the existing S3 image URL.
 
       if (imageFile) {
         payload.append("Image", imageFile);
       }
 
       const response = await fetch(
-        isEditing
-          ? `${API_URL}/${editingId}`
-          : API_URL,
+        isEditing ? `${API_URL}/${editingId}` : API_URL,
         {
           method: isEditing ? "PUT" : "POST",
           headers: {
-            ...(token
-              ? { Authorization: `Bearer ${token}` }
-              : {}),
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: payload,
         }
@@ -306,14 +334,10 @@ function Reviews() {
 
       if (!response.ok) {
         const message = await response.text();
-
-        throw new Error(
-          message || "Unable to save review."
-        );
+        throw new Error(message || "Unable to save review.");
       }
 
       closeModal();
-
       await fetchReviews();
     } catch (err) {
       console.error("Review Save Error:", err);
@@ -344,24 +368,16 @@ function Reviews() {
     try {
       const token = localStorage.getItem("token");
 
-      const response = await fetch(
-        `${API_URL}/${id}`,
-        {
-          method: "DELETE",
-          headers: {
-            ...(token
-              ? { Authorization: `Bearer ${token}` }
-              : {}),
-          },
-        }
-      );
+      const response = await fetch(`${API_URL}/${id}`, {
+        method: "DELETE",
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
 
       if (!response.ok) {
         const message = await response.text();
-
-        throw new Error(
-          message || "Unable to delete review."
-        );
+        throw new Error(message || "Unable to delete review.");
       }
 
       await fetchReviews();
@@ -377,16 +393,6 @@ function Reviews() {
   };
 
   // ================================
-  // IMAGE PREVIEW
-  // ================================
-
-  const previewImage = imageFile
-    ? URL.createObjectURL(imageFile)
-    : currentImage
-      ? getReviewImage(currentImage)
-      : "";
-
-  // ================================
   // JSX
   // ================================
 
@@ -396,10 +402,7 @@ function Reviews() {
       {/* SECTION HEADING */}
 
       <div className="reviews-heading">
-
-        <h1 className="reviews-outline">
-          REVIEWS
-        </h1>
+        <h1 className="reviews-outline">REVIEWS</h1>
 
         <h2 className="reviews-subtitle">
           What People Says
@@ -417,15 +420,12 @@ function Reviews() {
             <Plus size={22} />
           </button>
         )}
-
       </div>
 
       {/* ERROR MESSAGE */}
 
       {error && !isModalOpen && (
-        <p className="review-form-error">
-          {error}
-        </p>
+        <p className="review-form-error">{error}</p>
       )}
 
       {/* REVIEW SLIDER */}
@@ -461,10 +461,8 @@ function Reviews() {
           },
         }}
       >
-
         {reviews.map((review) => (
           <SwiperSlide key={review.id}>
-
             <div className="review-card">
 
               {/* QUOTE ICONS */}
@@ -476,7 +474,6 @@ function Reviews() {
 
               {isAdmin && (
                 <div className="review-admin-actions">
-
                   <button
                     type="button"
                     className="review-edit-icon"
@@ -494,16 +491,12 @@ function Reviews() {
                   >
                     <Trash2 size={16} />
                   </button>
-
                 </div>
               )}
 
               {/* REVIEW CONTENT */}
 
               <div className="review-content">
-
-                {/* CUSTOMER IMAGE - S3 */}
-
                 <img
                   src={getReviewImage(review.image)}
                   alt={review.name}
@@ -516,7 +509,6 @@ function Reviews() {
                 {/* STAR RATING */}
 
                 <div className="review-stars">
-
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Star
                       key={star}
@@ -529,34 +521,23 @@ function Reviews() {
                       }
                     />
                   ))}
-
                 </div>
-
-                {/* REVIEW TEXT */}
 
                 <p className="review-text">
                   {review.review}
                 </p>
 
-                {/* CUSTOMER NAME */}
-
                 <h3 className="review-name">
                   {review.name}
                 </h3>
 
-                {/* CUSTOMER DESIGNATION */}
-
                 <span className="review-customer">
                   Satisfied Client
                 </span>
-
               </div>
-
             </div>
-
           </SwiperSlide>
         ))}
-
       </Swiper>
 
       {/* ADD / EDIT REVIEW MODAL */}
@@ -566,7 +547,6 @@ function Reviews() {
           className="review-modal-overlay"
           onClick={closeModal}
         >
-
           <div
             className="review-modal"
             onClick={(e) => e.stopPropagation()}
@@ -575,11 +555,8 @@ function Reviews() {
             {/* MODAL HEADER */}
 
             <div className="review-modal-header">
-
               <h2>
-                {editingId !== null
-                  ? "Edit Review"
-                  : "Add Review"}
+                {editingId !== null ? "Edit Review" : "Add Review"}
               </h2>
 
               <button
@@ -589,7 +566,6 @@ function Reviews() {
               >
                 <X size={22} />
               </button>
-
             </div>
 
             {/* REVIEW FORM */}
@@ -599,7 +575,6 @@ function Reviews() {
               {/* CUSTOMER NAME */}
 
               <div className="review-form-group">
-
                 <label>Customer Name</label>
 
                 <input
@@ -614,13 +589,11 @@ function Reviews() {
                   placeholder="Enter customer name"
                   required
                 />
-
               </div>
 
-              {/* CUSTOMER IMAGE S3 UPLOAD */}
+              {/* CUSTOMER IMAGE */}
 
               <div className="review-form-group">
-
                 <label>Customer Image</label>
 
                 <input
@@ -643,8 +616,6 @@ function Reviews() {
                   </small>
                 )}
 
-                {/* IMAGE PREVIEW */}
-
                 {previewImage && (
                   <img
                     src={previewImage}
@@ -655,13 +626,11 @@ function Reviews() {
                     }}
                   />
                 )}
-
               </div>
 
               {/* COMMENT */}
 
               <div className="review-form-group">
-
                 <label>Comment</label>
 
                 <textarea
@@ -676,13 +645,11 @@ function Reviews() {
                   rows={4}
                   required
                 />
-
               </div>
 
               {/* RATING */}
 
               <div className="review-form-group">
-
                 <label>Rating</label>
 
                 <select
@@ -700,21 +667,17 @@ function Reviews() {
                     </option>
                   ))}
                 </select>
-
               </div>
 
               {/* ERROR */}
 
               {error && (
-                <p className="review-form-error">
-                  {error}
-                </p>
+                <p className="review-form-error">{error}</p>
               )}
 
               {/* BUTTONS */}
 
               <div className="review-form-buttons">
-
                 <button
                   type="button"
                   className="review-cancel-btn"
@@ -734,16 +697,11 @@ function Reviews() {
                       ? "Update Review"
                       : "Add Review"}
                 </button>
-
               </div>
-
             </form>
-
           </div>
-
         </div>
       )}
-
     </section>
   );
 }
